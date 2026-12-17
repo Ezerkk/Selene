@@ -179,16 +179,22 @@ void KeyboardView::addFullBottomRow(bool altGrRelabels) {
                        std::back_inserter(langs),
                        [](KeyboardLocale locale) { return locale.name; });
 
+        // Selene: switching to or from ABNT2 changes the key arrangement, so
+        // the keyboard is rebuilt. The stream view closes (deletes) its
+        // keyboard when the dropdown takes focus, so only rebuild a keyboard
+        // that still exists; a closed one reopens with the new layout.
+        ASYNC_RETAIN
         Dropdown* dropdown = new Dropdown(
             "settings/select_language"_i18n, langs,
-            [this](int selected) {
-                // Selene: switching to or from ABNT2 changes the key
-                // arrangement, so rebuild the keyboard on the next frame.
+            [ASYNC_TOKEN](int selected) {
                 bool wasAbnt2 = currentLocaleIndex() == selene::keyboard::kAbnt2LocaleIndex;
-                this->changeLang(selected);
+                changeLang(selected);
                 bool isAbnt2 = currentLocaleIndex() == selene::keyboard::kAbnt2LocaleIndex;
+                ASYNC_RELEASE
                 if (wasAbnt2 != isAbnt2) {
-                    sync([this] {
+                    ASYNC_RETAIN
+                    sync([ASYNC_TOKEN] {
+                        ASYNC_RELEASE
                         createFullSizedLayout();
                         if (needFocus)
                             Application::giveFocus(this);
