@@ -21,7 +21,7 @@ Se o seu teclado físico do PC já é ABNT2 e digita `Ç` certinho, provavelment
 ## 2. Escolha o layout no Selene
 
 - **Configurações → Teclado → Layout do teclado → Português (ABNT2)**, ou
-- durante o jogo, no menu do jogo, aba de opções → **Layout do teclado**.
+- durante o jogo, no teclado **completo**, pelo botão do globo (canto de baixo, à esquerda).
 
 Com o Selene em português, o ABNT2 já vem escolhido. A escolha fica salva.
 O **Tipo de teclado** (compacto ou completo) fica na mesma seção.
