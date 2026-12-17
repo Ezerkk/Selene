@@ -8,6 +8,8 @@
 #include "keyboard_view.hpp"
 #include "Settings.hpp"
 #include "abnt2_keymap.hpp"
+#include "host_key_sync.hpp"
+#include <Limelight.h>
 #include <chrono>
 #include <cmath>
 #include <libretro-common/retro_timers.h>
@@ -321,6 +323,20 @@ int KeyboardView::currentLocaleIndex() {
     if (index < 0 || index >= (int)locales.size())
         return 0;
     return index;
+}
+
+static void sendKeyToHost(KeyboardKeys key, bool down) {
+    LiSendKeyboardEvent(keyboardKeyCode(key), down ? KEY_ACTION_DOWN : KEY_ACTION_UP, 0);
+}
+
+void KeyboardView::syncKeysToHost() {
+    selene::keyboard::hostKeySync().sync(keysState, sendKeyToHost);
+}
+
+void KeyboardView::releaseKeysOnHost() {
+    for (int i = 0; i < _VK_KEY_MAX; i++)
+        keysState[i] = false;
+    selene::keyboard::hostKeySync().releaseAll(sendKeyToHost);
 }
 
 // Selene: the compact pages have no AltGr key to turn it off, so a layout

@@ -45,6 +45,12 @@ StreamingInputOverlay::StreamingInputOverlay(StreamingView* streamView)
                           });
 }
 
+StreamingInputOverlay::~StreamingInputOverlay() {
+    // Selene: closed with the keyboard still open: release held keys on the host.
+    if (keyboard)
+        KeyboardView::releaseKeysOnHost();
+}
+
 void StreamingInputOverlay::onFocusGained() {
     View::onFocusGained();
     Application::giveFocus(this);
@@ -56,17 +62,8 @@ void StreamingInputOverlay::draw(NVGcontext* vg, float x, float y, float width,
 
     // Keyboard
     if (keyboard) {
-        static KeyboardState oldKeyboardState;
-        KeyboardState keyboardState = keyboard->getKeyboardState();
-
-        for (int i = 0; i < _VK_KEY_MAX; i++) {
-            if (keyboardState.keys[i] != oldKeyboardState.keys[i]) {
-                oldKeyboardState.keys[i] = keyboardState.keys[i];
-                LiSendKeyboardEvent(
-                    keyboard->getKeyCode((KeyboardKeys)i),
-                    keyboardState.keys[i] ? KEY_ACTION_DOWN : KEY_ACTION_UP, 0);
-            }
-        }
+        // Selene: one shared host key state for both keyboard paths.
+        KeyboardView::syncKeysToHost();
     }
 
     if (!isKeyboardOpen) {
@@ -178,6 +175,8 @@ void StreamingInputOverlay::refreshKeyboard() {
     if (!isKeyboardOpen) {
         inner->removeView(keyboard);
         keyboard = nullptr;
+        // Selene: don't leave AltGr/Shift/Ctrl held on the host.
+        KeyboardView::releaseKeysOnHost();
         Application::giveFocus(this);
     } else {
         keyboard = new KeyboardView(true);

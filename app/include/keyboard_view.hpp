@@ -61,6 +61,12 @@ class KeyboardView : public brls::Box {
     static void ensureLocales();
     // Selene: chosen layout, always a valid index into getLocales().
     static int currentLocaleIndex();
+    // Selene: sends the on-screen key state to the host. Both keyboard paths
+    // (stream view, mouse-mode overlay) share what the host has pressed.
+    static void syncKeysToHost();
+    // Selene: the keyboard is closing: key-up on the host for every key still
+    // held (AltGr, Shift, Ctrl toggles) and clear them.
+    static void releaseKeysOnHost();
 
     explicit KeyboardView(bool focusable);
     ~KeyboardView() override;

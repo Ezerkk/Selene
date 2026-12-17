@@ -35,3 +35,7 @@ selene_add_test(abnt2_keymap_test
     tests/abnt2_keymap_test.cpp
     app/src/keyboards/keyboard_keys.cpp
     app/src/keyboards/abnt2_keymap.cpp)
+
+selene_add_test(host_key_sync_test
+    tests/host_key_sync_test.cpp
+    app/src/keyboards/host_key_sync.cpp)

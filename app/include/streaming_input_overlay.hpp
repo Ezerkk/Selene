@@ -14,6 +14,7 @@
 class StreamingInputOverlay : public brls::Box {
   public:
     StreamingInputOverlay(StreamingView* streamView);
+    ~StreamingInputOverlay() override;
 
     void show();
 

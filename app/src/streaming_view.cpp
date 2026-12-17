@@ -656,6 +656,8 @@ void StreamingView::removeKeyboard() {
 
     keyboard->removeFromSuperView();
     keyboard = nullptr;
+    // Selene: don't leave AltGr/Shift/Ctrl held on the host.
+    KeyboardView::releaseKeysOnHost();
     Application::giveFocus(this);
 }
 
@@ -699,17 +701,8 @@ void StreamingView::handleInput() {
     }
 
     if (keyboard) {
-        static KeyboardState oldKeyboardState;
-        KeyboardState keyboardState = keyboard->getKeyboardState();
-
-        for (int i = 0; i < _VK_KEY_MAX; i++) {
-            if (keyboardState.keys[i] != oldKeyboardState.keys[i]) {
-                oldKeyboardState.keys[i] = keyboardState.keys[i];
-                LiSendKeyboardEvent(
-                    keyboard->getKeyCode((KeyboardKeys)i),
-                    keyboardState.keys[i] ? KEY_ACTION_DOWN : KEY_ACTION_UP, 0);
-            }
-        }
+        // Selene: one shared host key state for both keyboard paths.
+        KeyboardView::syncKeysToHost();
 
         // Drop input if keyboard overlay presented
 //        MoonlightInputManager::instance().dropInput();
