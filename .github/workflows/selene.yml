@@ -94,7 +94,10 @@ jobs:
         run: |
           set -euo pipefail
           mkdir dist
-          cp artifacts/Selene.nro "dist/Selene-${GITHUB_REF_NAME}.nro"
+          # Plain name on purpose: users drop it in as sdmc:/switch/Selene/Selene.nro
+          # and NSP forwarders embed that path, so a versioned file name would
+          # break forwarders on every update.
+          cp artifacts/Selene.nro dist/Selene.nro
           cp artifacts/Selene-Debug.elf "dist/Selene-${GITHUB_REF_NAME}-Debug.elf"
 
       - name: Create or update release

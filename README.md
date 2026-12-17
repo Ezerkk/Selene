@@ -33,7 +33,7 @@ Criado por [Ezerkk](https://github.com/Ezerkk).
 
 ## Instalação
 
-1. Baixe o `Selene-vX.Y.Z.nro` mais recente em [Releases](https://github.com/Ezerkk/Selene/releases).
+1. Baixe o `Selene.nro` mais recente em [Releases](https://github.com/Ezerkk/Selene/releases).
 2. Coloque em `sdmc:/switch/Selene/Selene.nro`.
 3. Abra o hbmenu por **Title Redirection** (segurando **R** ao abrir um jogo) para ter RAM cheia.
 4. Abra o Selene.
@@ -83,7 +83,7 @@ It is **in development**: today it behaves like Moonlight-Switch with its own na
 Brazilian ABNT2 on-screen keyboard, image filters for low bitrates, Wi-Fi network options, Apollo
 virtual display integration, low-latency frame pacing and presets.
 
-Install `Selene-vX.Y.Z.nro` from [Releases](https://github.com/Ezerkk/Selene/releases) to
+Install `Selene.nro` from [Releases](https://github.com/Ezerkk/Selene/releases) to
 `sdmc:/switch/Selene/Selene.nro` and launch hbmenu through Title Redirection.
 
 Selene does not overclock your console. Overclocking is at your own risk; Selene is not responsible
