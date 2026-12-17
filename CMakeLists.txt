@@ -58,6 +58,9 @@ set(CMAKE_MODULE_PATH ${CMAKE_MODULE_PATH} "${EXTERN_PATH}/cmake")
 
 # project info
 project(Moonlight)
+
+# Selene fork identity (name, author, version, icon)
+include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/selene.cmake)
 include(GNUInstallDirs)
 if (APPLE AND USE_SDL3)
     enable_language(OBJC)
@@ -273,6 +276,7 @@ endif ()
 
 # building target
 program_target(${PROJECT_NAME} "${MAIN_SRC}")
+selene_apply_definitions(${PROJECT_NAME})
 set_target_properties(${PROJECT_NAME} PROPERTIES CXX_STANDARD 20)
 if (PLATFORM_SWITCH2)
     target_compile_definitions(${PROJECT_NAME} PRIVATE USE_VULKAN_RENDERER VK_USE_PLATFORM_VI_NN)
@@ -404,16 +408,26 @@ elseif (PLATFORM_SWITCH)
     if (USE_DEKO3D)
         gen_dksh("${PROJECT_RESOURCES}/shaders")
     endif ()
-    set(MOONLIGHT_NRO_NAME "${PROJECT_NAME}")
+    # Selene: Switch 1 builds Selene.nro with the fork's NACP name, author,
+    # version and icon; the Switch 2 path keeps the upstream values.
+    set(MOONLIGHT_NRO_NAME "${SELENE_NAME}")
+    set(MOONLIGHT_NACP_NAME "${SELENE_NAME}")
+    set(MOONLIGHT_NACP_AUTHOR "${SELENE_AUTHOR}")
+    set(MOONLIGHT_NACP_VERSION "${SELENE_VERSION}")
+    set(MOONLIGHT_NRO_ICON "${SELENE_ICON}")
     if (PLATFORM_SWITCH2)
         set(MOONLIGHT_NRO_NAME "Moonlight-Switch")
+        set(MOONLIGHT_NACP_NAME "${PROJECT_NAME}")
+        set(MOONLIGHT_NACP_AUTHOR "${PROJECT_AUTHOR}")
+        set(MOONLIGHT_NACP_VERSION "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}")
+        set(MOONLIGHT_NRO_ICON "${PROJECT_ICON}")
     endif ()
     add_custom_target(${MOONLIGHT_NRO_NAME}.nro DEPENDS ${PROJECT_NAME}
-        COMMAND ${NX_NACPTOOL_EXE} --create "${PROJECT_NAME}" "${PROJECT_AUTHOR}" "${VERSION_MAJOR}.${VERSION_MINOR}.${VERSION_ALTER}" ${PROJECT_NAME}.nacp --titleid=${PROJECT_TITLEID}
+        COMMAND ${NX_NACPTOOL_EXE} --create "${MOONLIGHT_NACP_NAME}" "${MOONLIGHT_NACP_AUTHOR}" "${MOONLIGHT_NACP_VERSION}" ${PROJECT_NAME}.nacp --titleid=${PROJECT_TITLEID}
         COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_BINARY_DIR}/resources
         COMMAND ${CMAKE_COMMAND} -E copy_directory ${PROJECT_RESOURCES} ${CMAKE_BINARY_DIR}/resources
         COMMAND ${CMAKE_COMMAND} -E remove_directory ${CMAKE_BINARY_DIR}/resources/font
-        COMMAND ${NX_ELF2NRO_EXE} ${PROJECT_NAME}.elf ${MOONLIGHT_NRO_NAME}.nro --icon=${PROJECT_ICON} --nacp=${PROJECT_NAME}.nacp --romfsdir=${CMAKE_BINARY_DIR}/resources
+        COMMAND ${NX_ELF2NRO_EXE} ${PROJECT_NAME}.elf ${MOONLIGHT_NRO_NAME}.nro --icon=${MOONLIGHT_NRO_ICON} --nacp=${PROJECT_NAME}.nacp --romfsdir=${CMAKE_BINARY_DIR}/resources
     )
     if (PLATFORM_SWITCH2)
         list(APPEND APP_PLATFORM_LIB ZLIB::ZLIB)
