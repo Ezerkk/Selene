@@ -15,18 +15,19 @@ Criado por [Ezerkk](https://github.com/Ezerkk).
 *[English summary below.](#english)*
 
 > [!NOTE]
-> **Em desenvolvimento.** A v0.1.0 traz o benchmark embutido; o teclado na tela **ABNT2**
-> (compacto e completo) vem na próxima versão.
+> **Em desenvolvimento.** Já tem o benchmark embutido e o teclado na tela **ABNT2**
+> (compacto e completo); a próxima etapa é a imagem em bitrate baixo.
 
 ## Já no Selene
 
 - **Benchmark de 60 s** na aba **Desempenho** do menu do jogo: FPS, perda na rede, ping, sinal Wi-Fi,
   tempos de recepção/decodificação/desenho e os clocks do console, salvos em
   `sdmc:/switch/Selene/benchmarks/` para comparar ajustes. Veja [docs/benchmark.md](docs/benchmark.md).
+- **Teclado ABNT2** na tela, compacto e completo, com `Ç`, acentos e AltGr. O Windows do PC
+  precisa usar o teclado Português (Brasil ABNT2). Veja [docs/teclado.md](docs/teclado.md).
 
 ## O que vem por aí
 
-- **Teclado ABNT2** na tela, compacto e completo, com `Ç`, acentos e AltGr.
 - **Imagem melhor em bitrate baixo:** dithering, upscalers extras, cor em faixa completa, modos de tela.
 - **Opções de rede** para o Wi-Fi do Switch (tamanho de pacote).
 - **Integração com o Apollo:** display virtual na resolução do Switch, área de transferência e
