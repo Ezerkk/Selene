@@ -68,7 +68,7 @@ e desligue o AltGr de novo.
 | = | § |
 | Q W E | / ? ° |
 | [ ] | ª º |
-| C | ₢ |
+| C | ₢ (o rótulo na tela mostra `Cr$`) |
 | / ? | ° |
 
 Ao trocar de página (letras ↔ 123) ou de layout, o AltGr é desligado sozinho, para não ficar

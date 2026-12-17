@@ -96,7 +96,9 @@ int main() {
     expectAltGr(VK_KEY_E, "°");
     expectAltGr(VK_OEM_6, "ª");
     expectAltGr(VK_OEM_5, "º");
-    expectAltGr(VK_KEY_C, "₢");
+    // ₢ (U+20A2) is missing from the Switch font: the key shows "Cr$" and the
+    // host still types ₢ (AltGr+C on ABNT2).
+    expectAltGr(VK_KEY_C, "Cr$");
     expectAltGr(VK_ABNT_C1, "°");
     expectAltGr(VK_KEY_A, "");
 

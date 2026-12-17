@@ -60,7 +60,8 @@ std::array<KeyLabel, _VK_KEY_MAX> buildAbnt2Labels() {
     set(VK_KEY_Q, "q", "Q", "/");
     set(VK_KEY_W, "w", "W", "?");
     set(VK_KEY_E, "e", "E", "°");
-    set(VK_KEY_C, "c", "C", "₢");
+    // ₢ is missing from the Switch font; the label says Cr$, the host types ₢.
+    set(VK_KEY_C, "c", "C", "Cr$");
 
     set(VK_OEM_4, "´", "`");
     set(VK_OEM_6, "[", "{", "ª");
