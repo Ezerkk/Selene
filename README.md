@@ -82,10 +82,11 @@ O README original do Moonlight-Switch está em [docs/README-Moonlight-Switch.md]
 [Moonlight-Switch](https://github.com/XITRIX/Moonlight-Switch) by XITRIX, made by
 [Ezerkk](https://github.com/Ezerkk), and works with Apollo and Sunshine hosts.
 
-It is **in development**: today it behaves like Moonlight-Switch with its own name and data folder
-(`sdmc:/switch/Selene/`). Planned: built-in performance measurement and benchmark export, a
-Brazilian ABNT2 on-screen keyboard, image filters for low bitrates, Wi-Fi network options, Apollo
-virtual display integration, low-latency frame pacing and presets.
+It is **in development**. Already in: its own name and data folder (`sdmc:/switch/Selene/`), a
+60 s in-stream benchmark with JSON/CSV export, and a Brazilian ABNT2 on-screen keyboard (compact
+and full-size; the host PC must use the Windows "Portuguese (Brazil ABNT2)" keyboard). Planned:
+image filters for low bitrates, Wi-Fi network options, Apollo virtual display integration,
+low-latency frame pacing and presets.
 
 Install `Selene.nro` from [Releases](https://github.com/Ezerkk/Selene/releases) to
 `sdmc:/switch/Selene/Selene.nro` and launch hbmenu through Title Redirection.
