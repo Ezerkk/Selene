@@ -23,6 +23,9 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      - name: Fetch borealis (tests use its JSON parser)
+        run: git submodule update --init --depth 1 extern/borealis
+
       - name: Build and run tests
         run: |
           cmake -S tests -B build/tests

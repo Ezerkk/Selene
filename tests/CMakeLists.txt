@@ -21,3 +21,9 @@ endfunction()
 selene_add_test(benchmark_accumulator_test
     tests/benchmark_accumulator_test.cpp
     app/src/benchmark/BenchmarkAccumulator.cpp)
+
+selene_add_test(benchmark_export_test
+    tests/benchmark_export_test.cpp
+    app/src/benchmark/BenchmarkExport.cpp
+    app/src/benchmark/BenchmarkFileStore.cpp)
+target_include_directories(benchmark_export_test PRIVATE "${REPO_ROOT}/extern/borealis/library/include")
