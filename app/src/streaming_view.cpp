@@ -15,6 +15,9 @@
 #include "Switch2Clocks.hpp"
 #endif
 #include "AVFrameHolder.hpp"
+#ifdef SELENE_BUILD
+#include "BenchmarkRuntime.hpp"
+#endif
 #include "InputManager.hpp"
 #include "click_gesture_recognizer.hpp"
 #include "helper.hpp"
@@ -279,6 +282,9 @@ void StreamingView::onFocusGained() {
         context->setFrameDriven(true);
 #endif
     Box::onFocusGained();
+#ifdef SELENE_BUILD
+    updateBenchmarkPause();
+#endif
 
     MoonlightInputManager::instance().setInputEnabled(true);
     MoonlightInputManager::instance().setRumbleEnabled(windowFocused && !terminated);
@@ -309,6 +315,9 @@ void StreamingView::onFocusLost() {
         context->setFrameDriven(false);
 #endif
     Box::onFocusLost();
+#ifdef SELENE_BUILD
+    updateBenchmarkPause();
+#endif
 
     MoonlightInputManager::instance().setInputEnabled(false);
     MoonlightInputManager::instance().setRumbleEnabled(false);
@@ -335,6 +344,9 @@ void StreamingView::onWindowFocusChanged(bool focused) {
 
     windowFocused = focused;
     Logger::info("StreamingView: window focus {}", focused ? "gained" : "lost");
+#ifdef SELENE_BUILD
+    updateBenchmarkPause();
+#endif
 
     if (!focused) {
         // HOME menu or console sleep: stop sending input and stop rendering
@@ -402,7 +414,13 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
     }
 
     const auto statsMode = Settings::instance().stream_stats_mode();
-    if (statsMode != StreamStatsMode::OFF) {
+#ifdef SELENE_BUILD
+    const bool benchmarkRunning = selene::benchmark::BenchmarkRuntime::instance().state() ==
+                                  selene::benchmark::BenchmarkRuntime::State::Running;
+#else
+    const bool benchmarkRunning = false;
+#endif
+    if (statsMode != StreamStatsMode::OFF || benchmarkRunning) {
         // The stats only change a few times a second; formatting them and
         // laying the text out twice (blurred shadow + text) every frame cost
         // a noticeable part of the frame. Rebuild the text every 250 ms and
@@ -415,9 +433,22 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
         const auto statsNow = std::chrono::steady_clock::now();
         if (statsText.empty() ||
             statsNow - statsTextTime >= std::chrono::milliseconds(250)) {
-            statsText = statsMode == StreamStatsMode::COMPACT
-                            ? buildCompactStatsText() + "\n" + buildFrameCounterText()
-                            : buildFrameCounterText() + "\n" + buildStatsText();
+            if (statsMode == StreamStatsMode::OFF)
+                statsText.clear();
+            else
+                statsText = statsMode == StreamStatsMode::COMPACT
+                                ? buildCompactStatsText() + "\n" + buildFrameCounterText()
+                                : buildFrameCounterText() + "\n" + buildStatsText();
+#ifdef SELENE_BUILD
+            if (benchmarkRunning) {
+                const auto seconds = static_cast<int>(
+                    selene::benchmark::BenchmarkRuntime::instance().collectedSeconds());
+                if (!statsText.empty())
+                    statsText += "\n";
+                statsText += fmt::format("Benchmark: {}/{} s", seconds,
+                                         static_cast<int>(selene::benchmark::BenchmarkRuntime::kDurationSeconds));
+            }
+#endif
             statsTextTime = statsNow;
             nvgTextBoxBounds(vg, 20, 30, width, statsText.c_str(), nullptr,
                              statsBounds);
@@ -476,6 +507,31 @@ std::string StreamingView::buildCompactStatsText() {
     }
     return text;
 }
+
+#ifdef SELENE_BUILD
+bool StreamingView::startBenchmark() {
+    if (!session || !session->is_active())
+        return false;
+    const auto& config = session->requested_config();
+    selene::benchmark::StreamProfile profile;
+    profile.width = config.width;
+    profile.height = config.height;
+    profile.fps = config.fps;
+    profile.bitrateKbps = config.bitrate;
+    profile.packetSize = config.packetSize;
+    profile.codec = videoFormatName(session->stream_format());
+    auto& runtime = selene::benchmark::BenchmarkRuntime::instance();
+    if (!runtime.start(profile))
+        return false;
+    updateBenchmarkPause();
+    return true;
+}
+
+void StreamingView::updateBenchmarkPause() {
+    // Only on-screen play counts: overlay open or app in background pauses the run.
+    selene::benchmark::BenchmarkRuntime::instance().setPaused(!(windowFocused && focused));
+}
+#endif
 
 std::string StreamingView::buildFrameCounterText() {
     const auto counter = AVFrameHolder::instance().getFrameCounter();
@@ -622,6 +678,10 @@ void StreamingView::terminate(bool terminateApp) {
     terminated = true;
 
     MoonlightInputManager::instance().setRumbleEnabled(false);
+#ifdef SELENE_BUILD
+    // The sampler reads the session: stop it before the session goes away.
+    selene::benchmark::BenchmarkRuntime::instance().cancel();
+#endif
     session->stop(terminateApp);
 
     bool hasOverlays =
@@ -835,6 +895,9 @@ StreamingView::~StreamingView() {
         ->getInputManager()
         ->getKeyboardKeyStateChanged()
         ->unsubscribe(keysSubscription);
+#ifdef SELENE_BUILD
+    selene::benchmark::BenchmarkRuntime::instance().cancel();
+#endif
     session->stop(false);
     delete session;
 }

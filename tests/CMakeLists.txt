@@ -27,3 +27,6 @@ selene_add_test(benchmark_export_test
     app/src/benchmark/BenchmarkExport.cpp
     app/src/benchmark/BenchmarkFileStore.cpp)
 target_include_directories(benchmark_export_test PRIVATE "${REPO_ROOT}/extern/borealis/library/include")
+
+selene_add_test(active_clock_test
+    tests/active_clock_test.cpp)

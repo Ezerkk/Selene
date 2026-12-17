@@ -36,6 +36,11 @@ class StreamingView : public brls::Box {
 
     void terminate(bool terminateApp);
 
+#ifdef SELENE_BUILD
+    // Starts a 60 s benchmark of this stream; false if one is already running.
+    bool startBenchmark();
+#endif
+
     Host getHost() { return host; }
 
     AppInfo getApp() { return app; }
@@ -61,6 +66,9 @@ class StreamingView : public brls::Box {
     bool windowFocused = true;
 
     void onWindowFocusChanged(bool focused);
+#ifdef SELENE_BUILD
+    void updateBenchmarkPause();
+#endif
     void reportTermination();
 
     std::string buildStatsText();
