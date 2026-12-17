@@ -679,7 +679,16 @@ else ()
 endif ()
 
 # Recompiled CURL with Mbedtls support for Switch
+# Selene: the bundled libcurl.a was built against mbedTLS 2 (it calls the
+# removed *_ret functions). With mbedTLS 3 (devkitPro switch-mbedtls >= 3,
+# whose public headers include mbedtls/build_info.h) link the devkitPro
+# portlibs curl instead, which is built with the mbedTLS backend.
 if(PLATFORM_SWITCH AND NOT PLATFORM_SWITCH2)
+    find_path(SELENE_MBEDTLS3_INCLUDE_DIR mbedtls/build_info.h)
+endif ()
+if(PLATFORM_SWITCH AND NOT PLATFORM_SWITCH2 AND SELENE_MBEDTLS3_INCLUDE_DIR)
+    target_link_libraries(${PROJECT_NAME} PRIVATE CURL::libcurl)
+elseif(PLATFORM_SWITCH AND NOT PLATFORM_SWITCH2)
     target_link_libraries(${PROJECT_NAME} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/lib/switch/libcurl.a)
 elseif (MOONLIGHT_APPLE_MOBILE_USE_MULTI_SDK)
     target_link_libraries(${PROJECT_NAME} PRIVATE curl)
