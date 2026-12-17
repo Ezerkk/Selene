@@ -17,6 +17,7 @@
 #include "button_selecting_dialog.hpp"
 #include "mapping_layout_editor.hpp"
 #include "halfcon_mapping_view.hpp"
+#include "keyboard_view.hpp"
 #include "UpscalingSupport.hpp"
 #ifdef __SWITCH2__
 #include "Switch2VideoDecoder.hpp"
@@ -779,6 +780,18 @@ SettingsTab::SettingsTab() {
             SET_SETTING(1, set_keyboard_type(FULLSIZED));
             DEFAULT;
         }
+    });
+
+    // Selene: keyboard layout (English, ABNT2...) for the compact and the
+    // full-size keyboard.
+    std::vector<std::string> keyboardLayouts;
+    for (const KeyboardLocale& locale : KeyboardView::getLocales())
+        keyboardLayouts.push_back(locale.name);
+    keyboardLayout->setText("selene/keyboard/layout"_i18n);
+    keyboardLayout->setData(keyboardLayouts);
+    keyboardLayout->setSelection(Settings::instance().get_keyboard_locale());
+    keyboardLayout->getEvent()->subscribe([](int selected) {
+        Settings::instance().set_keyboard_locale(selected);
     });
 
     std::vector<std::string> keyboardFingersOptions = {

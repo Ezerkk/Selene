@@ -319,7 +319,9 @@ class Settings : public Singleton<Settings> {
     [[nodiscard]] int get_keyboard_fingers() const { return m_keyboard_fingers; }
 
     void set_keyboard_locale(int locale) { m_keyboard_locale = locale; }
-    [[nodiscard]] int get_keyboard_locale() const { return m_keyboard_locale; }
+    // Selene: never chosen (-1) -> ABNT2 for a pt-BR app, English otherwise;
+    // an index past the end -> English.
+    [[nodiscard]] int get_keyboard_locale() const;
 
     void set_rumble_force(float rumble_force) { m_rumble_force = int(rumble_force * 100); }
     [[nodiscard]] float get_rumble_force() const { return float(m_rumble_force) / 100.f; }
@@ -397,7 +399,7 @@ class Settings : public Singleton<Settings> {
     ButtonOverrideType m_overlay_system_button = ButtonOverrideType::NONE;
     ButtonOverrideType m_guide_system_button = ButtonOverrideType::NONE;
     int m_keyboard_fingers = 3;
-    int m_keyboard_locale = 0;
+    int m_keyboard_locale = -1;
     bool m_volume_amplification = false;
     int m_mouse_speed_multiplier               = 34;
     int m_mouse_scroll_multiplier              = 100;

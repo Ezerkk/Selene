@@ -186,6 +186,18 @@
                 id="keyboard_type"/>
 
             <brls:SelectorCell
+                id="keyboard_layout"/>
+
+            <brls:Label
+                text="@i18n/selene/keyboard/layout_hint"
+                fontSize="18"
+                textColor="@theme/brls/header/subtitle"
+                marginTop="8"
+                marginBottom="8"
+                marginLeft="16"
+                marginRight="16"/>
+
+            <brls:SelectorCell
                 id="keyboard_fingers"/>
                 
             <brls:Header

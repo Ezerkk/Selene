@@ -144,11 +144,11 @@
         "guide_key_setup_message": "Pressione as teclas que você gostaria de usar para o botão Guia:\n\n",
         "h264": "H.264",
         "h265": "HEVC (H.265)",
-        "keyboard": "Keyboard",
-        "keyboard_compact": "Compact",
-        "keyboard_fingers": "Taps to open keyboard",
-        "keyboard_fullsized": "Full-sized",
-        "keyboard_type": "Keyboard type",
+        "keyboard": "Teclado",
+        "keyboard_compact": "Compacto",
+        "keyboard_fingers": "Toques para abrir o teclado",
+        "keyboard_fullsized": "Completo",
+        "keyboard_type": "Tipo de teclado",
         "select_language": "Selecionar idioma",
         "keys": "Teclas de controle",
         "keys_mapping": "Mapear teclas de jogo",
@@ -272,6 +272,10 @@
             "mode_docked": "Dock",
             "clocks": "CPU / GPU / Memória",
             "unavailable": "Disponível só no Selene"
+        },
+        "keyboard": {
+            "layout": "Layout do teclado",
+            "layout_hint": "Com o layout ABNT2, o Windows do PC precisa usar o teclado Português (Brasil ABNT2)."
         }
     },
     "title": "Moonlight"

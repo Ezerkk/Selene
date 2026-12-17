@@ -54,6 +54,7 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::SelectorCell, disconnectTime, "disconnect_time");
     BRLS_BIND(brls::DetailCell, disconnectButtons, "disconnect_buttons");
     BRLS_BIND(brls::SelectorCell, keyboardType, "keyboard_type");
+    BRLS_BIND(brls::SelectorCell, keyboardLayout, "keyboard_layout");
     BRLS_BIND(brls::SelectorCell, keyboardFingers, "keyboard_fingers");
     BRLS_BIND(brls::BooleanCell, volumeAmplification, "volume_amplification");
     BRLS_BIND(brls::BooleanCell, touchscreenMouseMode, "touchscreen_mouse_mode");

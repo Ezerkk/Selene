@@ -1,5 +1,7 @@
 #include "Settings.hpp"
 #include "BoxArtManager.hpp"
+#include "abnt2_keymap.hpp"
+#include "keyboard_view.hpp"
 #include <jansson.h>
 #include <algorithm>
 #include <cstring>
@@ -94,6 +96,11 @@ void Settings::set_working_dir(const std::string& working_dir) {
     fs::create_directories(fs::path(m_boxart_dir), error);
     
     load();
+}
+
+int Settings::get_keyboard_locale() const {
+    return selene::keyboard::resolveKeyboardLocale(m_keyboard_locale, brls::Application::getLocale(),
+                                                   (int)KeyboardView::getLocales().size());
 }
 
 void Settings::add_host(const Host& host) {
@@ -505,6 +512,12 @@ void Settings::load() {
                 }
             }
 
+            if (json_t* keyboard_locale = json_object_get(settings, "keyboard_locale")) {
+                if (json_typeof(keyboard_locale) == JSON_INTEGER) {
+                    m_keyboard_locale = (int)json_integer_value(keyboard_locale);
+                }
+            }
+
             if (json_t* keyboard_fingers = json_object_get(settings, "keyboard_fingers")) {
                 if (json_typeof(keyboard_fingers) == JSON_INTEGER) {
                     m_keyboard_fingers = json_integer_value(keyboard_fingers);
@@ -729,6 +742,8 @@ void Settings::save()
             json_object_set_new(settings, "current_mapping_layout", json_integer(m_current_mapping_layout));
             json_object_set_new(settings, "keyboard_type", json_integer(m_keyboard_type));
             json_object_set_new(settings, "keyboard_fingers", json_integer(m_keyboard_fingers));
+            if (m_keyboard_locale >= 0)
+                json_object_set_new(settings, "keyboard_locale", json_integer(m_keyboard_locale));
             json_object_set_new(settings, "overlay_system_button", json_integer((int)m_overlay_system_button));
             json_object_set_new(settings, "guide_system_button", json_integer((int)m_guide_system_button));
 
