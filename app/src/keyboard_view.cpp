@@ -7,6 +7,7 @@
 
 #include "keyboard_view.hpp"
 #include "Settings.hpp"
+#include "abnt2_keymap.hpp"
 #include <chrono>
 #include <cmath>
 #include <libretro-common/retro_timers.h>
@@ -124,15 +125,10 @@ void ButtonView::onFocusLost() {
     }
 }
 
-KeyboardLocale ButtonView::getCurrentLocale() {
+const KeyboardLocale& ButtonView::getCurrentLocale() {
     int selectedLang = keyboardView->keyboardLangLock != -1
                            ? keyboardView->keyboardLangLock
-                           : Settings::instance().get_keyboard_locale();
-    if (KeyboardView::getLocales().size() <= selectedLang) {
-        Settings::instance().set_keyboard_locale(0);
-        selectedLang = 0;
-    }
-
+                           : KeyboardView::currentLocaleIndex();
     return KeyboardView::getLocales()[selectedLang];
 }
 
@@ -142,9 +138,16 @@ void ButtonView::applyTitle() {
 
     // We need to map only key title, virtual keys are constant (which could be a bug in Sunshine)
     KeyboardKeys mappedKey = key;
-    auto selectedLang = getCurrentLocale();
+    const KeyboardLocale& selectedLang = getCurrentLocale();
     if (selectedLang.keyMapper.contains(key)) {
-        mappedKey = selectedLang.keyMapper[key];
+        mappedKey = selectedLang.keyMapper.at(key);
+    }
+
+    // Selene: while AltGr is on, keys with an AltGr character show it.
+    const std::string& altGrLabel = selectedLang.localization[mappedKey][2];
+    if (keysState[VK_RMENU] && !altGrLabel.empty()) {
+        charLabel->setText(altGrLabel);
+        return;
     }
 
     bool shifted = keysState[VK_RSHIFT];
@@ -218,7 +221,7 @@ void ButtonView::registerCallback() {
 
 KeyboardView::KeyboardView(bool focusable)
     : Box(Axis::COLUMN), needFocus(focusable) {
-    createLocales();
+    ensureLocales();
 
     if (!keysStateInited) {
         keysStateInited = true;
@@ -233,10 +236,10 @@ KeyboardView::KeyboardView(bool focusable)
 
     switch (Settings::instance().get_keyboard_type()) {
     case COMPACT:
-        createEnglishLayout();
+        createCompactLayout();
         break;
     case FULLSIZED:
-        createFullLayout();
+        createFullSizedLayout();
         break;
     }
 
@@ -300,6 +303,34 @@ View* KeyboardView::getParentNavigationDecision(View* from, View* newFocus,
         return newParent->getChildren()[targetFocusIndex];
     }
     return Box::getParentNavigationDecision(from, newFocus, direction);
+}
+
+const std::vector<KeyboardLocale>& KeyboardView::getLocales() {
+    ensureLocales();
+    return locales;
+}
+
+void KeyboardView::ensureLocales() {
+    if (locales.empty())
+        createLocales();
+}
+
+int KeyboardView::currentLocaleIndex() {
+    ensureLocales();
+    int index = Settings::instance().get_keyboard_locale();
+    if (index < 0 || index >= (int)locales.size())
+        return 0;
+    return index;
+}
+
+// Selene: the compact pages have no AltGr key to turn it off, so a layout
+// always starts with AltGr released (the host gets the key-up on the next
+// input pass).
+void KeyboardView::releaseAltGr() {
+    if (keysState[VK_RMENU]) {
+        keysState[VK_RMENU] = false;
+        KeyboardView::shiftUpdated.fire();
+    }
 }
 
 void KeyboardView::changeLang(int lang) {

@@ -7,37 +7,31 @@
 
 #include "Settings.hpp"
 #include "keyboard_view.hpp"
+#include "abnt2_keymap.hpp"
 
 using namespace brls;
 using namespace brls::literals;
 
+// Selene: ABNT2 has its own key arrangement; other layouts keep the US one.
+void KeyboardView::createFullSizedLayout() {
+    if (currentLocaleIndex() == selene::keyboard::kAbnt2LocaleIndex)
+        createAbnt2FullLayout();
+    else
+        createFullLayout();
+}
+
 void KeyboardView::createFullLayout() {
     clearViews();
+    releaseAltGr();
     keyboardLangLock = -1;
 
-    float menuButtonWidth = 74.0f;
     float baseButtonWidth = 74.0f;
     float tabButtonWidth = 120.0f;
     float returnButtonWidth = 138.0f;
     float shiftButtonWidth = 179.0f;
-    float funcMargins = 15.0f;
 
     // ROW 1
-    Box* row1 = new Box(Axis::ROW);
-    addView(row1);
-
-    std::vector<KeyboardKeys> row1Keys = { VK_ESCAPE, VK_F1, VK_F2, VK_F3, VK_F4, VK_F5, VK_F6, VK_F7, VK_F8, VK_F9, VK_F10, VK_F11, VK_F12, VK_DELETE };
-
-    for (int i = 0; i < row1Keys.size(); i++) {
-        float margin = i % 4 == 0 ? funcMargins : 4;
-
-        ButtonView* button = new ButtonView(this);
-        button->setKey(row1Keys[i]);
-        button->charLabel->setFontSize(21);
-        button->setMargins(4, margin, 4, 4);
-        button->setWidth(baseButtonWidth);
-        row1->addView(button);
-    }
+    addFullTopRow();
 
     // ROW 2
     Box* row2 = new Box(Axis::ROW);
@@ -142,11 +136,38 @@ void KeyboardView::createFullLayout() {
     row5->addView(rshiftButton);
 
     // ROW 6
+    addFullBottomRow(false);
+}
+
+void KeyboardView::addFullTopRow() {
+    float baseButtonWidth = 74.0f;
+    float funcMargins = 15.0f;
+
+    Box* row1 = new Box(Axis::ROW);
+    addView(row1);
+
+    std::vector<KeyboardKeys> row1Keys = { VK_ESCAPE, VK_F1, VK_F2, VK_F3, VK_F4, VK_F5, VK_F6, VK_F7, VK_F8, VK_F9, VK_F10, VK_F11, VK_F12, VK_DELETE };
+
+    for (int i = 0; i < row1Keys.size(); i++) {
+        float margin = i % 4 == 0 ? funcMargins : 4;
+
+        ButtonView* button = new ButtonView(this);
+        button->setKey(row1Keys[i]);
+        button->charLabel->setFontSize(21);
+        button->setMargins(4, margin, 4, 4);
+        button->setWidth(baseButtonWidth);
+        row1->addView(button);
+    }
+}
+
+void KeyboardView::addFullBottomRow(bool altGrRelabels) {
+    float menuButtonWidth = 74.0f;
+
     Box* row6 = new Box(Axis::ROW);
     addView(row6);
 
     ButtonView* langButton = new ButtonView(this);
-    langButton->charLabel->setText("\ue01d");
+    langButton->charLabel->setText("");
     langButton->charLabel->setFontSize(21);
     langButton->setMargins(4, 4, 4, 4);
     langButton->setWidth(menuButtonWidth);
@@ -160,8 +181,21 @@ void KeyboardView::createFullLayout() {
 
         Dropdown* dropdown = new Dropdown(
             "settings/select_language"_i18n, langs,
-            [this](int selected) { this->changeLang(selected); },
-            Settings::instance().get_keyboard_locale());
+            [this](int selected) {
+                // Selene: switching to or from ABNT2 changes the key
+                // arrangement, so rebuild the keyboard on the next frame.
+                bool wasAbnt2 = currentLocaleIndex() == selene::keyboard::kAbnt2LocaleIndex;
+                this->changeLang(selected);
+                bool isAbnt2 = currentLocaleIndex() == selene::keyboard::kAbnt2LocaleIndex;
+                if (wasAbnt2 != isAbnt2) {
+                    sync([this] {
+                        createFullSizedLayout();
+                        if (needFocus)
+                            Application::giveFocus(this);
+                    });
+                }
+            },
+            currentLocaleIndex());
         Application::pushActivity(new Activity(dropdown));
     };
     row6->addView(langButton);
@@ -187,6 +221,10 @@ void KeyboardView::createFullLayout() {
     laltButton->charLabel->setFontSize(21);
     laltButton->setMargins(4, 4, 4, 4);
     laltButton->setWidth(menuButtonWidth);
+    // Selene: on ABNT2 right Alt is AltGr; toggling it relabels the keys.
+    // Camada AltGr e tecla ISO: ideia do Artemis-Switch (antoinebou12), GPLv3.
+    if (altGrRelabels)
+        laltButton->event = [] { KeyboardView::shiftUpdated.fire(); };
     row6->addView(laltButton);
 
     ButtonView* spaceButton = new ButtonView(this);

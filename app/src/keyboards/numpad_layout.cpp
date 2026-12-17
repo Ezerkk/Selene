@@ -6,10 +6,11 @@
 //
 
 #include "keyboard_view.hpp"
+#include "abnt2_keymap.hpp"
 
 using namespace brls;
 
-KeyboardKeys NUM_BUTTONS[] = {
+static const std::vector<KeyboardKeys> NUM_BUTTONS = {
     VK_ESCAPE, VK_F1,         VK_F2,        VK_F3,       VK_F4,    VK_F5,
     VK_F6,     VK_F7,         VK_F8,        VK_F9,       VK_F10,   VK_F11,
     VK_F12,    VK_OEM_3,      VK_KEY_1,     VK_KEY_2,    VK_KEY_3, VK_KEY_4,
@@ -18,16 +19,26 @@ KeyboardKeys NUM_BUTTONS[] = {
     VK_OEM_4,  VK_OEM_6,      VK_OEM_MINUS, VK_OEM_PLUS,
 };
 
-void KeyboardView::createNumpadLayout() {
+// Selene: the 123 page of the chosen layout. On ABNT2 its Alt key is AltGr and
+// relabels the keys with the AltGr layer.
+void KeyboardView::createCompactNumpadLayout() {
+    if (currentLocaleIndex() == selene::keyboard::kAbnt2LocaleIndex)
+        createNumpadLayout(selene::keyboard::abnt2NumpadKeys(), selene::keyboard::kAbnt2LocaleIndex, true);
+    else
+        createNumpadLayout(NUM_BUTTONS, 0, false);
+}
+
+void KeyboardView::createNumpadLayout(const std::vector<KeyboardKeys>& keys, int langLock, bool altGrRelabels) {
     clearViews();
-    keyboardLangLock = 0;
+    releaseAltGr();
+    keyboardLangLock = langLock;
 
     Box* firstRow = new Box(Axis::ROW);
     addView(firstRow);
 
     for (int i = 0; i < 13; i++) {
         ButtonView* button = new ButtonView(this);
-        button->setKey(NUM_BUTTONS[i]);
+        button->setKey(keys[i]);
         button->setMargins(4, 4, 4, 4);
         button->setWidth(67.3f);
         firstRow->addView(button);
@@ -38,7 +49,7 @@ void KeyboardView::createNumpadLayout() {
 
     for (int i = 13; i < 25; i++) {
         ButtonView* button = new ButtonView(this);
-        button->setKey(NUM_BUTTONS[i]);
+        button->setKey(keys[i]);
         button->setMargins(4, 4, 4, 4);
         button->setWidth(73.7f);
         secondRow->addView(button);
@@ -58,7 +69,7 @@ void KeyboardView::createNumpadLayout() {
 
     for (int i = 25; i < 34; i++) {
         ButtonView* button = new ButtonView(this);
-        button->setKey(NUM_BUTTONS[i]);
+        button->setKey(keys[i]);
         button->setMargins(4, 4, 4, 4);
         button->setWidth(68.25f);
         thirdRow->addView(button);
@@ -81,7 +92,7 @@ void KeyboardView::createNumpadLayout() {
     altButton->setWidth(120);
     altButton->event = [this] {
         sync([this] {
-            createEnglishLayout();
+            createCompactLayout();
             if (needFocus)
                 Application::giveFocus(this);
         });
@@ -113,6 +124,8 @@ void KeyboardView::createNumpadLayout() {
     ButtonView* returnButton = new ButtonView(this);
     returnButton->setKey(VK_RMENU);
     returnButton->triggerType = true;
+    if (altGrRelabels)
+        returnButton->event = [] { KeyboardView::shiftUpdated.fire(); };
     returnButton->charLabel->setFontSize(21);
     returnButton->setMargins(4, 4, 4, 4);
     returnButton->setWidth(120);

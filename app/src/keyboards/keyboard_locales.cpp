@@ -6,10 +6,11 @@
 //
 
 #include "keyboard_view.hpp"
+#include "abnt2_keymap.hpp"
 
 void KeyboardView::createLocales() {
     locales.clear();
-    locales.reserve(6);
+    locales.reserve(7);
     locales.push_back(KeyboardLocale{
         .name = "English",
         .localization = {
@@ -100,5 +101,19 @@ void KeyboardView::createLocales() {
         }
     });
     
+    // Selene: Brazilian ABNT2, with an AltGr layer. Must stay at index
+    // selene::keyboard::kAbnt2LocaleIndex (saved settings refer to it).
+    KeyboardLocale abnt2{.name = "Portugu\u00EAs (ABNT2)"};
+    const auto& labels = selene::keyboard::abnt2Labels();
+    for (int i = 0; i < _VK_KEY_MAX; i++) {
+        abnt2.localization[i][0] = labels[i].base;
+        abnt2.localization[i][1] = labels[i].shift;
+        abnt2.localization[i][2] = labels[i].altgr;
+    }
+    locales.push_back(abnt2);
+    if ((int)locales.size() - 1 != selene::keyboard::kAbnt2LocaleIndex)
+        brls::Logger::error("Keyboard: ABNT2 locale is at index {}, expected {}", locales.size() - 1,
+                            selene::keyboard::kAbnt2LocaleIndex);
+
     // TODO: - Add more languages
 }

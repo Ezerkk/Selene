@@ -14,7 +14,8 @@
 
 struct KeyboardLocale {
     std::string name;
-    std::string localization[_VK_KEY_MAX][2];
+    // [key][0] base, [1] Shift, [2] AltGr (Selene; empty = no AltGr character)
+    std::string localization[_VK_KEY_MAX][3];
     std::map<KeyboardKeys, KeyboardKeys> keyMapper;
 };
 
@@ -48,14 +49,18 @@ class ButtonView : public brls::Box {
     bool focusJustGained = false;
 
     void applyTitle();
-    KeyboardLocale getCurrentLocale();
+    const KeyboardLocale& getCurrentLocale();
     KeyboardView* keyboardView;
 };
 
 class KeyboardView : public brls::Box {
   public:
     inline static brls::VoidEvent shiftUpdated;
-    inline static std::vector<KeyboardLocale> getLocales() { return locales; }
+    static const std::vector<KeyboardLocale>& getLocales();
+    // Selene: builds the locale list once (also used by the settings tab).
+    static void ensureLocales();
+    // Selene: chosen layout, always a valid index into getLocales().
+    static int currentLocaleIndex();
 
     explicit KeyboardView(bool focusable);
     ~KeyboardView() override;
@@ -70,11 +75,20 @@ class KeyboardView : public brls::Box {
   private:
     int keyboardLangLock = -1;
     bool needFocus = false;
+    void createCompactLayout();
+    void createCompactNumpadLayout();
+    void createFullSizedLayout();
     void createEnglishLayout();
-    void createNumpadLayout();
+    void createAbnt2CompactLayout();
+    void addCompactBottomRow();
+    void createNumpadLayout(const std::vector<KeyboardKeys>& keys, int langLock, bool altGrRelabels);
     void createFullLayout();
+    void createAbnt2FullLayout();
+    void addFullTopRow();
+    void addFullBottomRow(bool altGrRelabels);
+    void releaseAltGr();
     static void changeLang(int lang);
-    void createLocales();
+    static void createLocales();
     inline static std::vector<KeyboardLocale> locales;
 
     friend class ButtonView;

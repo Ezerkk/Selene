@@ -6,6 +6,7 @@
 //
 
 #include "keyboard_view.hpp"
+#include "abnt2_keymap.hpp"
 
 using namespace brls;
 
@@ -16,8 +17,17 @@ KeyboardKeys ENG_BUTTONS[] = {
     VK_KEY_C, VK_KEY_V, VK_KEY_B, VK_KEY_N, VK_KEY_M,
 };
 
+// Selene: the compact keyboard follows the chosen layout (ABNT2 or English).
+void KeyboardView::createCompactLayout() {
+    if (currentLocaleIndex() == selene::keyboard::kAbnt2LocaleIndex)
+        createAbnt2CompactLayout();
+    else
+        createEnglishLayout();
+}
+
 void KeyboardView::createEnglishLayout() {
     clearViews();
+    releaseAltGr();
     keyboardLangLock = 0;
 
     Box* firstRow = new Box(Axis::ROW);
@@ -66,6 +76,10 @@ void KeyboardView::createEnglishLayout() {
     deleteButton->setWidth(120);
     thirdRow->addView(deleteButton);
 
+    addCompactBottomRow();
+}
+
+void KeyboardView::addCompactBottomRow() {
     Box* fourthRow = new Box(Axis::ROW);
     addView(fourthRow);
 
@@ -76,7 +90,7 @@ void KeyboardView::createEnglishLayout() {
     altButton->setWidth(120);
     altButton->event = [this] {
         sync([this] {
-            createNumpadLayout();
+            createCompactNumpadLayout();
             if (needFocus)
                 Application::giveFocus(this);
         });
