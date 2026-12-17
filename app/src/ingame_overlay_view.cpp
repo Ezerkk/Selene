@@ -13,6 +13,7 @@
 #include "MouseScrollSettings.hpp"
 #include "SystemButtonSettings.hpp"
 #include "ingame_overlay_view.hpp"
+#include "performance_tab.hpp"
 #include "streaming_input_overlay.hpp"
 #include "button_selecting_dialog.hpp"
 #include "UpscalingSupport.hpp"
@@ -76,6 +77,8 @@ IngameOverlay::IngameOverlay(StreamingView* streamView)
         "LogoutTab", [streamView]() { return new LogoutTab(streamView); });
     brls::Application::registerXMLView(
         "OptionsTab", [streamView]() { return new OptionsTab(streamView); });
+    brls::Application::registerXMLView(
+        "PerformanceTab", [streamView]() { return new PerformanceTab(streamView); });
 
     this->inflateFromXMLRes("xml/views/ingame_overlay/overlay.xml");
 

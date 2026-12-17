@@ -19,10 +19,14 @@ Criado por [Ezerkk](https://github.com/Ezerkk).
 > pasta de dados próprios. O primeiro release público (v0.1.0) trará a medição de desempenho
 > embutida e o teclado na tela **ABNT2** (compacto e completo).
 
+## Já no Selene
+
+- **Benchmark de 60 s** na aba **Desempenho** do menu do jogo: FPS, perda na rede, ping, sinal Wi-Fi,
+  tempos de recepção/decodificação/desenho e os clocks do console, salvos em
+  `sdmc:/switch/Selene/benchmarks/` para comparar ajustes. Veja [docs/benchmark.md](docs/benchmark.md).
+
 ## O que vem por aí
 
-- **Medição embutida:** latência de rede, perda de pacotes, sinal Wi-Fi, tempo de decodificação e
-  de desenho, com exportação de benchmark para comparar ajustes.
 - **Teclado ABNT2** na tela, compacto e completo, com `Ç`, acentos e AltGr.
 - **Imagem melhor em bitrate baixo:** dithering, upscalers extras, cor em faixa completa, modos de tela.
 - **Opções de rede** para o Wi-Fi do Switch (tamanho de pacote).

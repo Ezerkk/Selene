@@ -1,0 +1,56 @@
+<brls:Box
+    width="auto"
+    height="auto">
+
+    <brls:ScrollingFrame
+        width="auto"
+        height="auto"
+        axis="column"
+        alignItems="stretch"
+        grow="1.0" >
+
+        <brls:Box
+            width="10000"
+            height="auto"
+            axis="column"
+            alignItems="stretch"
+            paddingTop="@style/brls/tab_details/padding_top"
+            paddingRight="@style/brls/tab_details/padding_right"
+            paddingBottom="@style/brls/tab_details/padding_bottom"
+            paddingLeft="@style/brls/tab_details/padding_left">
+
+            <brls:Header
+                title="@i18n/selene/performance/benchmark"/>
+
+            <brls:DetailCell
+                id="benchmark_action"/>
+
+            <brls:Label
+                id="benchmark_hint"
+                fontSize="16"
+                marginTop="8"
+                marginBottom="8"
+                text="@i18n/selene/performance/start_hint"/>
+
+            <brls:Label
+                id="debug_warning"
+                fontSize="16"
+                marginBottom="8"
+                textColor="#FFB400"
+                text="@i18n/selene/performance/debug_warning"/>
+
+            <brls:Header
+                title="@i18n/selene/performance/last_result"/>
+
+            <brls:Box
+                id="results"
+                width="auto"
+                height="auto"
+                axis="column"
+                alignItems="stretch"/>
+
+        </brls:Box>
+
+    </brls:ScrollingFrame>
+
+</brls:Box>

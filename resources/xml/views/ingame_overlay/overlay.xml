@@ -16,6 +16,10 @@
                 <OptionsTab />
             </brls:Tab>
             
+            <brls:Tab label="@i18n/selene/performance/tab" >
+                <PerformanceTab />
+            </brls:Tab>
+            
             <brls:Tab label="@i18n/streaming/logout" >
                 <LogoutTab />
             </brls:Tab>
