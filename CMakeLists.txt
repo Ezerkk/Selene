@@ -205,6 +205,7 @@ endif ()
 #file(GLOB_RECURSE MAIN_SRC app/src/*.cpp )
 file(GLOB MAIN_SRC CONFIGURE_DEPENDS
     app/src/*.cpp
+    app/src/benchmark/*.cpp
     app/src/crypto/*.cpp
     app/src/gestures/*.cpp
     app/src/keyboards/*.cpp
