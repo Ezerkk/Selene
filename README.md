@@ -1,5 +1,5 @@
 <p align="center">
-  <img width="600" src="resources/img/selene_logo.png" alt="Selene" />
+  <img width="300" src="resources/img/selene_logo.png" alt="Selene" />
 </p>
 
 # Selene
