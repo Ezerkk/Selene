@@ -29,7 +29,8 @@ class BenchmarkRuntime {
     // Starts a run for the given stream; false if one is already running.
     bool start(const StreamProfile& profile);
     // Stops a running benchmark without saving. Safe to call at any time.
-    void cancel();
+    // With notifyUser, a run that was still collecting shows "benchmark cancelled".
+    void cancel(bool notifyUser = false);
     // Paused time (overlay open, app in background) is not part of the run.
     void setPaused(bool paused);
 
@@ -44,13 +45,14 @@ class BenchmarkRuntime {
     BenchmarkRuntime& operator=(const BenchmarkRuntime&) = delete;
 
     void workerLoop();
-    // Returns false when the session ended and the run must stop.
+    // Returns false when the session ended or reconnected and the run must stop.
     bool captureSample();
     void finish();
 
     mutable std::mutex m_mutex;
     std::atomic<bool> m_running{false};
     std::atomic<bool> m_paused{false};
+    bool m_resumePending = false; // next sample starts a new counter segment
     std::thread m_worker;
     BenchmarkAccumulator m_accumulator{60};
     ActiveClock m_clock;

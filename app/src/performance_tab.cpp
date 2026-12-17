@@ -86,7 +86,7 @@ void PerformanceTab::refresh() {
     const auto& d = record->runtime;
     addResult("selene/performance/score"_i18n, fmt::format("{:.0f} / 100", s.stabilityScore));
     addResult("selene/performance/fps"_i18n,
-              fmt::format("{:.1f} / {:.1f}", s.renderedFps.mean, s.renderedFps.p99));
+              fmt::format("{:.1f} / {:.1f}", s.renderedFps.mean, s.renderedFps.p01));
     addResult("selene/performance/host_fps"_i18n, fmt::format("{:.1f}", s.hostFps.mean));
     addResult("selene/performance/loss"_i18n,
               fmt::format("{:.2f}% ({})", s.networkDropPercent, s.networkDroppedFrames));

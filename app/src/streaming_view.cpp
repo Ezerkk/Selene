@@ -680,7 +680,7 @@ void StreamingView::terminate(bool terminateApp) {
     MoonlightInputManager::instance().setRumbleEnabled(false);
 #ifdef SELENE_BUILD
     // The sampler reads the session: stop it before the session goes away.
-    selene::benchmark::BenchmarkRuntime::instance().cancel();
+    selene::benchmark::BenchmarkRuntime::instance().cancel(true);
 #endif
     session->stop(terminateApp);
 
@@ -896,7 +896,7 @@ StreamingView::~StreamingView() {
         ->getKeyboardKeyStateChanged()
         ->unsubscribe(keysSubscription);
 #ifdef SELENE_BUILD
-    selene::benchmark::BenchmarkRuntime::instance().cancel();
+    selene::benchmark::BenchmarkRuntime::instance().cancel(true);
 #endif
     session->stop(false);
     delete session;

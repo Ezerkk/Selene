@@ -101,6 +101,78 @@ void stability() {
     const double score = lossy.summarize().stabilityScore;
     expect(score < 100.0 && score > 50.0, "about 1% network loss costs points but is not a failure");
 }
+
+void pausesStartNewSegments() {
+    // Counters that move while the run is paused (HOME, overlay) must not count.
+    BenchmarkAccumulator acc(60);
+    auto a = perfectSample(0);
+    auto b = perfectSample(250);
+    b.networkDroppedFrames = 2;
+    b.queueSkippedFrames = 1;
+    auto c = perfectSample(500); // first sample after a pause
+    c.segmentStart = true;
+    c.networkDroppedFrames = 500;
+    c.queueSkippedFrames = 600;
+    auto d = perfectSample(750);
+    d.networkDroppedFrames = 503;
+    d.queueSkippedFrames = 601;
+    for (const auto& x : {a, b, c, d})
+        acc.addSample(x);
+    const auto s = acc.summarize();
+    expect(s.networkDroppedFrames == 5, "network drops during a pause are left out");
+    expect(s.queueSkippedFrames == 2, "queue skips during a pause are left out");
+}
+
+void implausibleJumpIsAReset() {
+    // A decoder frame counter that wrapped after a reconnect must not count as billions of drops.
+    BenchmarkAccumulator acc(60);
+    auto a = perfectSample(0);
+    a.totalReceivedFrames = 100;
+    auto b = perfectSample(250);
+    b.totalReceivedFrames = 115;
+    auto c = perfectSample(500);
+    c.totalReceivedFrames = 130;
+    c.networkDroppedFrames = 4294967000ull;
+    auto d = perfectSample(750);
+    d.totalReceivedFrames = 145;
+    d.networkDroppedFrames = 4294967001ull;
+    for (const auto& x : {a, b, c, d})
+        acc.addSample(x);
+    const auto s = acc.summarize();
+    expect(s.networkDroppedFrames == 1, "a huge jump starts a new baseline");
+    expect(s.receivedFrames == 45, "normal steps still add up");
+    expect(s.networkDropPercent < 5.0, "drop percent stays sane after a wrap");
+}
+
+void lowPercentile() {
+    std::vector<double> values;
+    for (int i = 1; i <= 100; ++i)
+        values.push_back(i);
+    const auto d = BenchmarkAccumulator::summarizeValues(values);
+    near(d.p01, 1.99, 1e-9, "p01 is the low tail (worst 1% for FPS)");
+
+    BenchmarkAccumulator acc(60);
+    for (int i = 0; i < 100; ++i) {
+        auto x = perfectSample(i * 250);
+        x.renderedFps = i == 0 ? 30.0f : 60.0f;
+        acc.addSample(x);
+    }
+    expect(acc.summarize().renderedFps.p01 < 60.0, "a dip shows in the FPS low tail");
+}
+
+void queueFaultsCountedOnce() {
+    // skipped already includes overflow drops and pacing skips.
+    BenchmarkSummary s;
+    s.sampleCount = 241;
+    s.renderedFps.mean = 60.0;
+    s.queueUnderflows = 1;
+    s.queueSkippedFrames = 5;
+    s.queueOverflowDrops = 5;
+    s.queuePacingSkips = 0;
+    s.queueResyncs = 1;
+    near(BenchmarkAccumulator::calculateStabilityScore(s, 60), 100.0 - 7 * 0.75, 1e-9,
+         "overflow drops are not counted twice");
+}
 } // namespace
 
 int main() {
@@ -109,5 +181,9 @@ int main() {
     counters();
     unknownValuesAreSkipped();
     stability();
+    pausesStartNewSegments();
+    implausibleJumpIsAReset();
+    lowPercentile();
+    queueFaultsCountedOnce();
     return selene_test::finish();
 }

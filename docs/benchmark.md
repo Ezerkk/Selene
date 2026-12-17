@@ -10,7 +10,8 @@ comparar ajustes (resolução, bitrate, codec, rede 2,4/5 GHz, portátil ou dock
 3. Toque em **Iniciar benchmark (60 s)**. O menu fecha sozinho.
 4. Jogue normalmente. No canto da tela aparece `Benchmark: 23/60 s`.
    - Só conta o tempo com o jogo na tela: abrir o menu ou ir para o HOME pausa a contagem.
-   - Sair do stream no meio cancela o benchmark e nada é salvo.
+   - Sair do stream no meio, ou o stream reconectar (queda de conexão, trocar entre dock e portátil),
+     cancela o benchmark com um aviso e nada é salvo.
 5. Depois de 60 s aparece "Benchmark salvo". O resultado fica na aba **Desempenho**.
 
 ## Onde ficam os arquivos

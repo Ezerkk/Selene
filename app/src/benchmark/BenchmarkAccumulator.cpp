@@ -23,6 +23,22 @@ std::vector<double> collect(const std::vector<BenchmarkSample>& samples, Getter 
     return values;
 }
 
+// Sums the counter over consecutive samples of the same segment. Steps across a
+// pause (segmentStart) and implausible jumps (wrap after a reconnect) add nothing.
+template <typename Getter>
+uint64_t segmentedDelta(const std::vector<BenchmarkSample>& samples, Getter getter) {
+    uint64_t total = 0;
+    for (size_t i = 1; i < samples.size(); ++i) {
+        if (samples[i].segmentStart)
+            continue;
+        const uint64_t step =
+            BenchmarkAccumulator::deltaCounter(getter(samples[i - 1]), getter(samples[i]));
+        if (step <= BenchmarkAccumulator::kMaxCounterStep)
+            total += step;
+    }
+    return total;
+}
+
 } // namespace
 
 BenchmarkAccumulator::BenchmarkAccumulator(int targetFps) : m_targetFps(std::max(targetFps, 1)) {}
@@ -76,6 +92,7 @@ DistributionSummary BenchmarkAccumulator::summarizeValues(std::vector<double> va
     result.min = *minIt;
     result.max = *maxIt;
     result.mean = std::accumulate(values.begin(), values.end(), 0.0) / static_cast<double>(values.size());
+    result.p01 = percentile(values, 0.01);
     result.median = percentile(values, 0.50);
     result.p95 = percentile(values, 0.95);
     result.p99 = percentile(values, 0.99);
@@ -117,18 +134,18 @@ BenchmarkSummary BenchmarkAccumulator::summarize() const {
     if (last.timestampMs >= first.timestampMs)
         result.durationSeconds = static_cast<double>(last.timestampMs - first.timestampMs) / 1000.0;
 
-    result.receivedFrames = deltaCounter(first.totalReceivedFrames, last.totalReceivedFrames);
-    result.networkDroppedFrames = deltaCounter(first.networkDroppedFrames, last.networkDroppedFrames);
+    result.receivedFrames = segmentedDelta(s, [](const auto& x) { return x.totalReceivedFrames; });
+    result.networkDroppedFrames = segmentedDelta(s, [](const auto& x) { return x.networkDroppedFrames; });
     const uint64_t networkTotal = result.receivedFrames + result.networkDroppedFrames;
     if (networkTotal > 0)
         result.networkDropPercent =
             static_cast<double>(result.networkDroppedFrames) * 100.0 / static_cast<double>(networkTotal);
 
-    result.queueUnderflows = deltaCounter(first.queueUnderflows, last.queueUnderflows);
-    result.queueSkippedFrames = deltaCounter(first.queueSkippedFrames, last.queueSkippedFrames);
-    result.queueOverflowDrops = deltaCounter(first.queueOverflowDrops, last.queueOverflowDrops);
-    result.queuePacingSkips = deltaCounter(first.queuePacingSkips, last.queuePacingSkips);
-    result.queueResyncs = deltaCounter(first.queueResyncs, last.queueResyncs);
+    result.queueUnderflows = segmentedDelta(s, [](const auto& x) { return x.queueUnderflows; });
+    result.queueSkippedFrames = segmentedDelta(s, [](const auto& x) { return x.queueSkippedFrames; });
+    result.queueOverflowDrops = segmentedDelta(s, [](const auto& x) { return x.queueOverflowDrops; });
+    result.queuePacingSkips = segmentedDelta(s, [](const auto& x) { return x.queuePacingSkips; });
+    result.queueResyncs = segmentedDelta(s, [](const auto& x) { return x.queueResyncs; });
     result.stabilityScore = calculateStabilityScore(result, m_targetFps);
     return result;
 }
@@ -149,8 +166,8 @@ double BenchmarkAccumulator::calculateStabilityScore(const BenchmarkSummary& sum
     if (p99Ratio > 0.55)
         score -= std::min(20.0, (p99Ratio - 0.55) * 30.0);
 
-    const uint64_t queueFaults = summary.queueUnderflows + summary.queueOverflowDrops + summary.queueResyncs +
-                                 summary.queueSkippedFrames;
+    // In XITRIX's queue, skipped frames already include overflow drops and pacing skips.
+    const uint64_t queueFaults = summary.queueUnderflows + summary.queueSkippedFrames + summary.queueResyncs;
     score -= std::min(15.0, static_cast<double>(queueFaults) * 0.75);
 
     return std::clamp(score, 0.0, 100.0);

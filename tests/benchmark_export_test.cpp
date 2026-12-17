@@ -69,6 +69,7 @@ void json() {
     expect(j["device"]["cpu_mhz"] == 1020, "CPU clock in MHz");
     expect(j["device"]["operation_mode"] == "handheld", "operation mode");
     expect(j["summary"]["rendered_fps"]["mean"].get<double>() > 58.0, "rendered FPS distribution");
+    expect(j["summary"]["rendered_fps"].contains("p01"), "distributions carry the low tail");
     expect(j["summary"].contains("rtt_ms") && j["summary"].contains("wifi_signal_min"), "network fields");
     for (const char* key : {"host", "app", "ip", "mac", "host_name", "app_name"}) {
         expect(!j.contains(key) && !j["profile"].contains(key) && !j["device"].contains(key),
@@ -81,6 +82,9 @@ void csv() {
     const auto row = toCsvRow(sampleRecord("2026-12-17T21:05:09"));
     expect(csvColumns(header) == csvColumns(row), "header and row have the same number of columns");
     expect(row.find("\"HEVC, 10-bit\"") != std::string::npos, "a value with a comma is quoted");
+    expect(header.rfind("schema,", 0) == 0 && row.rfind("1,", 0) == 0, "CSV starts with the schema version");
+    expect(header.find("rendered_fps_low1") != std::string::npos, "CSV has the FPS low tail");
+    expect(header.find("queue_overflow_drops") != std::string::npos, "CSV has overflow drops");
     expect(header.find('\n') == std::string::npos && row.find('\n') == std::string::npos, "one line each");
 }
 

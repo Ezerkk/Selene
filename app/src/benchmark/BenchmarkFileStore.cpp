@@ -44,15 +44,35 @@ std::optional<std::filesystem::path> saveBenchmark(const std::filesystem::path& 
         }
     }
 
-    const bool csvIsNew = !std::filesystem::exists(csvPath, error);
-    std::ofstream csv(csvPath, std::ios::binary | std::ios::app);
-    if (csv) {
-        if (csvIsNew)
-            csv << csvHeader() << "\r\n";
-        csv << toCsvRow(record) << "\r\n";
-        csv.flush();
+    // If the CSV state cannot be read, do not guess (a wrong guess writes a header mid-file).
+    const bool csvExists = std::filesystem::exists(csvPath, error);
+    if (error) {
+        std::filesystem::remove(jsonPath, error);
+        return std::nullopt;
     }
-    if (!csv || !csv.good()) {
+    const auto sizeBefore = csvExists ? std::filesystem::file_size(csvPath, error) : 0;
+    if (error) {
+        std::filesystem::remove(jsonPath, error);
+        return std::nullopt;
+    }
+
+    bool written = false;
+    {
+        std::ofstream csv(csvPath, std::ios::binary | std::ios::app);
+        if (csv) {
+            if (!csvExists)
+                csv << csvHeader() << "\r\n";
+            csv << toCsvRow(record) << "\r\n";
+            csv.flush();
+            written = csv.good();
+        }
+    }
+    if (!written) {
+        // A half-written row (SD full mid-write) would break the next appended row.
+        if (csvExists)
+            std::filesystem::resize_file(csvPath, sizeBefore, error);
+        else
+            std::filesystem::remove(csvPath, error);
         std::filesystem::remove(jsonPath, error);
         return std::nullopt;
     }

@@ -253,6 +253,7 @@
             "start_failed": "Não foi possível iniciar o benchmark",
             "saved": "Benchmark salvo em switch/Selene/benchmarks",
             "save_failed": "Falha ao salvar o benchmark",
+            "cancelled_notice": "Benchmark cancelado: o stream terminou ou reconectou",
             "debug_warning": "A janela de debug está ligada e pesa no resultado. Desligue em Configurações.",
             "last_result": "Último resultado",
             "no_result": "Nenhum benchmark nesta sessão",

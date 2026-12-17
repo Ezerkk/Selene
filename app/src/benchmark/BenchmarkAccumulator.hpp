@@ -23,6 +23,8 @@ class BenchmarkAccumulator {
     static double percentile(std::vector<double> values, double percentile01);
     // Difference of a monotonic counter; a counter that went back (reset) yields its new value.
     static uint64_t deltaCounter(uint64_t first, uint64_t last);
+    // A step larger than this between two samples is a reset/wrap, not real frames.
+    static constexpr uint64_t kMaxCounterStep = 10000;
     static double calculateStabilityScore(const BenchmarkSummary& summary, int targetFps);
 
   private:

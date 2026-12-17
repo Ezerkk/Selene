@@ -56,7 +56,7 @@ std::string num(double value, int decimals = 3) {
 }
 
 std::string distribution(const DistributionSummary& d) {
-    return "{\"mean\":" + num(d.mean) + ",\"median\":" + num(d.median) + ",\"p95\":" + num(d.p95) +
+    return "{\"mean\":" + num(d.mean) + ",\"p01\":" + num(d.p01) + ",\"median\":" + num(d.median) + ",\"p95\":" + num(d.p95) +
            ",\"p99\":" + num(d.p99) + ",\"min\":" + num(d.min) + ",\"max\":" + num(d.max) + "}";
 }
 
@@ -113,11 +113,12 @@ std::string toJson(const BenchmarkRecord& r) {
 }
 
 std::string csvHeader() {
-    return "captured_at,selene_version,operation_mode,width,height,fps,bitrate_kbps,codec,packet_size,"
-           "cpu_mhz,gpu_mhz,mem_mhz,debug_view,duration_s,stability_score,rendered_fps_mean,rendered_fps_p99,"
+    return "schema,captured_at,selene_version,operation_mode,width,height,fps,bitrate_kbps,codec,packet_size,"
+           "cpu_mhz,gpu_mhz,mem_mhz,debug_view,duration_s,stability_score,rendered_fps_mean,rendered_fps_low1,"
            "host_fps_mean,network_drop_percent,receive_ms_p99,decode_ms_p99,render_ms_p99,"
            "client_processing_ms_p99,rtt_ms_mean,rtt_ms_p95,wifi_signal_min,queue_underflows,"
-           "queue_skipped_frames,queue_pacing_skips,queue_resyncs";
+           "queue_skipped_frames,queue_overflow_drops,queue_pacing_skips,queue_resyncs,stats_overlay,battery_percent,"
+           "charging";
 }
 
 std::string toCsvRow(const BenchmarkRecord& r) {
@@ -125,15 +126,17 @@ std::string toCsvRow(const BenchmarkRecord& r) {
     const auto& d = r.runtime;
     const auto& s = r.summary;
     std::ostringstream out;
-    out << csvField(r.capturedAt) << ',' << csvField(r.seleneVersion) << ',' << csvField(d.operationMode) << ','
+    out << 1 << ',' << csvField(r.capturedAt) << ',' << csvField(r.seleneVersion) << ',' << csvField(d.operationMode) << ','
         << p.width << ',' << p.height << ',' << p.fps << ',' << p.bitrateKbps << ',' << csvField(p.codec) << ','
         << p.packetSize << ',' << d.cpuMHz << ',' << d.gpuMHz << ',' << d.memMHz << ','
         << (d.debugViewEnabled ? 1 : 0) << ',' << num(s.durationSeconds, 1) << ',' << num(s.stabilityScore, 1)
-        << ',' << num(s.renderedFps.mean, 2) << ',' << num(s.renderedFps.p99, 2) << ',' << num(s.hostFps.mean, 2)
+        << ',' << num(s.renderedFps.mean, 2) << ',' << num(s.renderedFps.p01, 2) << ',' << num(s.hostFps.mean, 2)
         << ',' << num(s.networkDropPercent, 4) << ',' << num(s.receiveMs.p99, 2) << ',' << num(s.decodeMs.p99, 2)
         << ',' << num(s.renderMs.p99, 2) << ',' << num(s.clientProcessingMs.p99, 2) << ','
         << num(s.rttMs.mean, 2) << ',' << num(s.rttMs.p95, 2) << ',' << s.wifiSignalMin << ','
-        << s.queueUnderflows << ',' << s.queueSkippedFrames << ',' << s.queuePacingSkips << ',' << s.queueResyncs;
+        << s.queueUnderflows << ',' << s.queueSkippedFrames << ',' << s.queueOverflowDrops << ','
+        << s.queuePacingSkips << ',' << s.queueResyncs << ',' << csvField(d.statsOverlay) << ',' << d.batteryPercent
+        << ',' << (d.charging ? 1 : 0);
     return out.str();
 }
 

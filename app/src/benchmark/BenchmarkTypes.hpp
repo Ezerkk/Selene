@@ -11,6 +11,8 @@ namespace selene::benchmark {
 // Negative values mean "unknown" and are left out of the summary.
 struct BenchmarkSample {
     uint64_t timestampMs = 0;
+    // First sample after a pause: counters moved while paused, so deltas restart here.
+    bool segmentStart = false;
     float hostFps = 0.0f;
     float receivedFps = 0.0f;
     float decodedFps = 0.0f;
@@ -38,6 +40,7 @@ struct BenchmarkSample {
 struct DistributionSummary {
     double mean = 0.0;
     double median = 0.0;
+    double p01 = 0.0; // low tail: "worst 1%" for FPS
     double p95 = 0.0;
     double p99 = 0.0;
     double min = 0.0;

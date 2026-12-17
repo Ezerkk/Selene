@@ -54,6 +54,10 @@ int wifiSignalBars() {
 #endif
 }
 
+void notifyCancelled() {
+    brls::sync([] { brls::Application::notify("selene/performance/cancelled_notice"_i18n); });
+}
+
 } // namespace
 
 BenchmarkRuntime& BenchmarkRuntime::instance() {
@@ -73,6 +77,7 @@ bool BenchmarkRuntime::start(const StreamProfile& profile) {
         std::lock_guard lock(m_mutex);
         m_accumulator = BenchmarkAccumulator(profile.fps > 0 ? profile.fps : 60);
         m_clock.reset();
+        m_resumePending = false;
         m_profile = profile;
         m_state = State::Running;
     }
@@ -81,13 +86,19 @@ bool BenchmarkRuntime::start(const StreamProfile& profile) {
     return true;
 }
 
-void BenchmarkRuntime::cancel() {
+void BenchmarkRuntime::cancel(bool notifyUser) {
     m_running.store(false);
     if (m_worker.joinable())
         m_worker.join();
-    std::lock_guard lock(m_mutex);
-    if (m_state == State::Running)
-        m_state = State::Cancelled;
+    bool wasRunning = false;
+    {
+        std::lock_guard lock(m_mutex);
+        wasRunning = m_state == State::Running;
+        if (wasRunning)
+            m_state = State::Cancelled;
+    }
+    if (wasRunning && notifyUser)
+        notifyCancelled();
 }
 
 void BenchmarkRuntime::setPaused(bool paused) { m_paused.store(paused); }
@@ -115,9 +126,12 @@ std::string BenchmarkRuntime::lastFile() const {
 void BenchmarkRuntime::workerLoop() {
     while (m_running.load()) {
         if (!captureSample()) {
-            std::lock_guard lock(m_mutex);
-            m_state = State::Cancelled;
+            {
+                std::lock_guard lock(m_mutex);
+                m_state = State::Cancelled;
+            }
             m_running.store(false);
+            notifyCancelled();
             break;
         }
 
@@ -137,13 +151,17 @@ void BenchmarkRuntime::workerLoop() {
 
 bool BenchmarkRuntime::captureSample() {
     auto* session = MoonlightSession::activeSession();
-    if (!session || session->is_terminated())
+    // Ended, or reconnecting: the decoder and queue counters restart, so the run
+    // could not be compared with others. Stop it.
+    if (!session || session->is_terminated() || !session->is_active())
         return false;
 
-    const bool paused = m_paused.load() || !session->is_active();
+    const bool paused = m_paused.load();
     {
         std::lock_guard lock(m_mutex);
         m_clock.tick(LiGetMillis(), paused);
+        if (paused)
+            m_resumePending = true;
     }
     if (paused)
         return true;
@@ -185,6 +203,8 @@ bool BenchmarkRuntime::captureSample() {
 
     std::lock_guard lock(m_mutex);
     sample.timestampMs = m_clock.activeMs();
+    sample.segmentStart = m_resumePending || m_accumulator.empty();
+    m_resumePending = false;
     m_accumulator.addSample(sample);
     return true;
 }
