@@ -1,11 +1,8 @@
 name: All Builds
 
+# Selene: the upstream multi-platform matrix only runs on manual dispatch;
+# .github/workflows/selene.yml builds and releases the Switch 1 NRO.
 on:
-  push:
-    branches: [ master ]
-    tags: [ 'v[0-9]+.[0-9]+.[0-9]+' ]
-  pull_request:
-    branches: [ master ]
   workflow_dispatch:
   workflow_call:
 

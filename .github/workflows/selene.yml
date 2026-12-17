@@ -1,0 +1,114 @@
+name: Selene
+
+# Selene builds and releases only the Nintendo Switch 1 NRO.
+# The upstream multi-platform "All Builds" workflow is kept for reference but
+# only runs on manual dispatch.
+
+on:
+  push:
+    branches: [ master ]
+    tags: [ 'v[0-9]+.[0-9]+.[0-9]+' ]
+  pull_request:
+    branches: [ master ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  switch1:
+    name: Switch 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container:
+      image: devkitpro/devkita64:latest
+    env:
+      DEVKITPRO: /opt/devkitpro
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          persist-credentials: false
+
+      - name: Remove unused fonts
+        run: rm -rf ./resources/font
+
+      - name: Remove enet package (moonlight-common-c builds its own)
+        run: dkp-pacman --noconfirm -R switch-enet || true
+
+      - name: Run cmake
+        continue-on-error: true
+        run: cmake -B build/switch -DCMAKE_BUILD_TYPE=Release -DPLATFORM_SWITCH=ON -DUSE_DEKO3D=ON
+
+      - name: Second cmake run
+        run: cmake -B build/switch -DCMAKE_BUILD_TYPE=Release -DPLATFORM_SWITCH=ON -DUSE_DEKO3D=ON
+
+      - name: Build Selene.nro
+        run: make -C build/switch Selene.nro -j8
+
+      - name: Keep debug symbols
+        run: cp build/switch/Moonlight.elf build/switch/Selene-Debug.elf
+
+      - name: Upload Selene.nro
+        uses: actions/upload-artifact@v7
+        with:
+          name: Selene.nro
+          path: build/switch/Selene.nro
+          if-no-files-found: error
+
+      - name: Upload debug symbols
+        uses: actions/upload-artifact@v7
+        with:
+          name: Selene-Debug.elf
+          path: build/switch/Selene-Debug.elf
+          if-no-files-found: error
+
+  release:
+    name: Publish release
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [ switch1 ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Selene.nro
+        uses: actions/download-artifact@v8
+        with:
+          name: Selene.nro
+          path: artifacts
+
+      - name: Download debug symbols
+        uses: actions/download-artifact@v8
+        with:
+          name: Selene-Debug.elf
+          path: artifacts
+
+      - name: Name release assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir dist
+          cp artifacts/Selene.nro "dist/Selene-${GITHUB_REF_NAME}.nro"
+          cp artifacts/Selene-Debug.elf "dist/Selene-${GITHUB_REF_NAME}-Debug.elf"
+
+      - name: Create or update release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+            gh release edit "$GITHUB_REF_NAME" --draft=false
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* \
+              --title "Selene $GITHUB_REF_NAME" \
+              --generate-notes
+          fi
