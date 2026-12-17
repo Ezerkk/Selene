@@ -20,12 +20,24 @@ AboutTab::AboutTab() {
     std::string themePart =
         variant == brls::ThemeVariant::DARK ? "_dark" : "_light";
 
+#ifdef SELENE_BUILD
+    std::string subtitle = fmt::format(fmt::runtime("selene/version"_i18n), SELENE_VERSION);
+    versionLabel->setSubtitle(subtitle);
+    basedOnLabel->setText(
+        fmt::format(fmt::runtime("selene/based_on"_i18n), SELENE_UPSTREAM_BASE));
+
+    std::string githubLink = "https://github.com/Ezerkk/Selene";
+    github->addGestureRecognizer(new TapGestureRecognizer(github));
+    github->title->setText("selene/link_github"_i18n);
+#else
     std::string subtitle = fmt::format(fmt::runtime("about/version"_i18n), APP_VERSION);
     versionLabel->setSubtitle(subtitle);
+    basedOnLabel->setVisibility(brls::Visibility::GONE);
 
     std::string githubLink = "https://github.com/XITRIX/Moonlight-Switch";
     github->addGestureRecognizer(new TapGestureRecognizer(github));
     github->title->setText("about/link_github"_i18n);
+#endif
     github->subtitle->setText(githubLink);
     github->image->setImageFromRes("img/links/github" + themePart + ".png");
     github->registerClickAction([githubLink](View* view) {

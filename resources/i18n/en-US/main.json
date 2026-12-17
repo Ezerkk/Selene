@@ -222,5 +222,23 @@
         "favorites": "Favorites",
         "settings": "Settings"
     },
+    "selene": {
+        "title": "Selene",
+        "about": "Selene is a game streaming client for the Nintendo Switch focused on performance over the Switch's Wi-Fi, based on Moonlight-Switch.",
+        "version": "Selene v{} by Ezerkk",
+        "based_on": "Based on Moonlight-Switch by XITRIX — code {}",
+        "link_github": "Selene on GitHub",
+        "credits": "Credits",
+        "credits_1": "XITRIX and contributors — Moonlight-Switch",
+        "credits_2": "Moonlight — Cameron Gutman, Diego Waxemberg, Aaron Neyer, Andrew Hennessy",
+        "credits_3": "moonlight-common-c — moonlight-stream",
+        "credits_4": "ClassicOldSong — Artemis and Apollo",
+        "credits_5": "antoinebou12 and contributors — Artemis-Switch",
+        "credits_6": "natinusala, xfangfang and XITRIX — borealis",
+        "credits_7": "fincs — deko3d",
+        "credits_8": "devkitPro and libnx",
+        "credits_9": "FFmpeg",
+        "disclaimer": "Overclocking is at your own risk. Selene is not responsible for overheating or damage to your console."
+    },
     "title": "Moonlight"
 }

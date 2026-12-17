@@ -151,9 +151,17 @@ int main(int argc, char* argv[]) {
     MoonlightSession::set_provider(
             new SwitchMoonlightSessionDecoderAndRenderProvider());
 
+#ifdef SELENE_BUILD
+    brls::Application::createWindow("selene/title"_i18n);
+
+    // Selene keeps its own data folder (sdmc:/switch/Selene) so it never
+    // shares hosts or settings with an installed Moonlight-Switch.
+    auto home = Application::getPlatform()->getHomeDirectory("Selene");
+#else
     brls::Application::createWindow("title"_i18n);
 
     auto home = Application::getPlatform()->getHomeDirectory("Moonlight-Switch");
+#endif
     Settings::instance().set_working_dir(home);
     Settings::instance().set_launch_path(argc > 0 ? argv[0] : "");
     brls::Logger::info("Working dir, {}", home);

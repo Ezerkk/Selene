@@ -22,7 +22,7 @@
             <brls:Image
                 width="auto"
                 height="160"
-                image="@res/img/moonlight_store_logo.png"
+                image="@res/img/selene_logo.png"
                 scalingType="fit"/>
 
             <brls:Header
@@ -31,12 +31,104 @@
                 paddingTop="40"/>
 
             <brls:Label
+                id="based_on_label"
                 width="auto"
                 height="auto"
                 fontSize="15"
                 textColor="@theme/brls/header/subtitle"
-                text="@i18n/about/about"
                 marginTop="8"/>
+
+            <brls:Label
+                width="auto"
+                height="auto"
+                fontSize="15"
+                textColor="@theme/brls/header/subtitle"
+                text="@i18n/selene/about"
+                marginTop="8"/>
+
+            <brls:Header
+                title="@i18n/selene/credits"
+                paddingTop="60"/>
+
+            <brls:Label
+                width="auto"
+                height="auto"
+                fontSize="15"
+                textColor="@theme/brls/header/subtitle"
+                text="@i18n/selene/credits_1"
+                marginTop="8"/>
+
+            <brls:Label
+                width="auto"
+                height="auto"
+                fontSize="15"
+                textColor="@theme/brls/header/subtitle"
+                text="@i18n/selene/credits_2"
+                marginTop="8"/>
+
+            <brls:Label
+                width="auto"
+                height="auto"
+                fontSize="15"
+                textColor="@theme/brls/header/subtitle"
+                text="@i18n/selene/credits_3"
+                marginTop="8"/>
+
+            <brls:Label
+                width="auto"
+                height="auto"
+                fontSize="15"
+                textColor="@theme/brls/header/subtitle"
+                text="@i18n/selene/credits_4"
+                marginTop="8"/>
+
+            <brls:Label
+                width="auto"
+                height="auto"
+                fontSize="15"
+                textColor="@theme/brls/header/subtitle"
+                text="@i18n/selene/credits_5"
+                marginTop="8"/>
+
+            <brls:Label
+                width="auto"
+                height="auto"
+                fontSize="15"
+                textColor="@theme/brls/header/subtitle"
+                text="@i18n/selene/credits_6"
+                marginTop="8"/>
+
+            <brls:Label
+                width="auto"
+                height="auto"
+                fontSize="15"
+                textColor="@theme/brls/header/subtitle"
+                text="@i18n/selene/credits_7"
+                marginTop="8"/>
+
+            <brls:Label
+                width="auto"
+                height="auto"
+                fontSize="15"
+                textColor="@theme/brls/header/subtitle"
+                text="@i18n/selene/credits_8"
+                marginTop="8"/>
+
+            <brls:Label
+                width="auto"
+                height="auto"
+                fontSize="15"
+                textColor="@theme/brls/header/subtitle"
+                text="@i18n/selene/credits_9"
+                marginTop="8"/>
+
+            <brls:Label
+                width="auto"
+                height="auto"
+                fontSize="15"
+                textColor="@theme/brls/header/subtitle"
+                text="@i18n/selene/disclaimer"
+                marginTop="24"/>
 
             <brls:Header
                 title="@i18n/about/links"
