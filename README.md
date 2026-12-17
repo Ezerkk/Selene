@@ -15,9 +15,8 @@ Criado por [Ezerkk](https://github.com/Ezerkk).
 *[English summary below.](#english)*
 
 > [!NOTE]
-> **Em desenvolvimento.** Por enquanto o Selene se comporta como o Moonlight-Switch, com nome e
-> pasta de dados próprios. O primeiro release público (v0.1.0) trará a medição de desempenho
-> embutida e o teclado na tela **ABNT2** (compacto e completo).
+> **Em desenvolvimento.** A v0.1.0 traz o benchmark embutido; o teclado na tela **ABNT2**
+> (compacto e completo) vem na próxima versão.
 
 ## Já no Selene
 

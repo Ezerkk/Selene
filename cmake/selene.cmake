@@ -8,8 +8,8 @@ set(SELENE_NAME "Selene")
 set(SELENE_AUTHOR "Ezerkk")
 
 set(SELENE_VERSION_MAJOR 0)
-set(SELENE_VERSION_MINOR 0)
-set(SELENE_VERSION_PATCH 1)
+set(SELENE_VERSION_MINOR 1)
+set(SELENE_VERSION_PATCH 0)
 set(SELENE_VERSION "${SELENE_VERSION_MAJOR}.${SELENE_VERSION_MINOR}.${SELENE_VERSION_PATCH}")
 
 # Upstream code this fork is based on. Update by hand after every merge from
