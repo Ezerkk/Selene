@@ -30,3 +30,8 @@ target_include_directories(benchmark_export_test PRIVATE "${REPO_ROOT}/extern/bo
 
 selene_add_test(active_clock_test
     tests/active_clock_test.cpp)
+
+selene_add_test(abnt2_keymap_test
+    tests/abnt2_keymap_test.cpp
+    app/src/keyboards/keyboard_keys.cpp
+    app/src/keyboards/abnt2_keymap.cpp)
