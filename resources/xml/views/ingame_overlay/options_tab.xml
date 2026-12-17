@@ -29,6 +29,9 @@
                 id="keyboard_type"/>
 
             <brls:SelectorCell
+                id="keyboard_layout"/>
+
+            <brls:SelectorCell
                 id="keyboard_fingers"/>
 
             <brls:BooleanCell

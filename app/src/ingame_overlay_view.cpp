@@ -13,6 +13,7 @@
 #include "MouseScrollSettings.hpp"
 #include "SystemButtonSettings.hpp"
 #include "ingame_overlay_view.hpp"
+#include "keyboard_view.hpp"
 #include "performance_tab.hpp"
 #include "streaming_input_overlay.hpp"
 #include "button_selecting_dialog.hpp"
@@ -220,6 +221,17 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
             SET_SETTING(1, set_keyboard_type(FULLSIZED))
             DEFAULT
         }
+    });
+
+    // Selene: keyboard layout, also changeable during the stream.
+    std::vector<std::string> keyboardLayouts;
+    for (const KeyboardLocale& locale : KeyboardView::getLocales())
+        keyboardLayouts.push_back(locale.name);
+    keyboardLayout->setText("selene/keyboard/layout"_i18n);
+    keyboardLayout->setData(keyboardLayouts);
+    keyboardLayout->setSelection(Settings::instance().get_keyboard_locale());
+    keyboardLayout->getEvent()->subscribe([](int selected) {
+        Settings::instance().set_keyboard_locale(selected);
     });
 
     std::vector<std::string> keyboardFingersOptions = {
