@@ -512,6 +512,10 @@ void Settings::load() {
                 }
             }
 
+            if (json_t* keyboard_rumble = json_object_get(settings, "keyboard_rumble")) {
+                m_keyboard_rumble = json_typeof(keyboard_rumble) == JSON_TRUE;
+            }
+
             if (json_t* keyboard_locale = json_object_get(settings, "keyboard_locale")) {
                 if (json_typeof(keyboard_locale) == JSON_INTEGER) {
                     m_keyboard_locale = (int)json_integer_value(keyboard_locale);
@@ -742,6 +746,7 @@ void Settings::save()
             json_object_set_new(settings, "current_mapping_layout", json_integer(m_current_mapping_layout));
             json_object_set_new(settings, "keyboard_type", json_integer(m_keyboard_type));
             json_object_set_new(settings, "keyboard_fingers", json_integer(m_keyboard_fingers));
+            json_object_set_new(settings, "keyboard_rumble", m_keyboard_rumble ? json_true() : json_false());
             if (m_keyboard_locale >= 0)
                 json_object_set_new(settings, "keyboard_locale", json_integer(m_keyboard_locale));
             json_object_set_new(settings, "overlay_system_button", json_integer((int)m_overlay_system_button));

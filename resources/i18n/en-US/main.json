@@ -275,7 +275,8 @@
         },
         "keyboard": {
             "layout": "Keyboard layout",
-            "layout_hint": "With the ABNT2 layout, set the Windows PC keyboard to Portuguese (Brazil ABNT2)."
+            "layout_hint": "With the ABNT2 layout, set the Windows PC keyboard to Portuguese (Brazil ABNT2).",
+            "rumble": "Vibrate when typing"
         }
     },
     "title": "Moonlight"

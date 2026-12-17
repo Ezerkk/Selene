@@ -318,6 +318,10 @@ class Settings : public Singleton<Settings> {
     void set_keyboard_fingers(int fingers) { m_keyboard_fingers = fingers; }
     [[nodiscard]] int get_keyboard_fingers() const { return m_keyboard_fingers; }
 
+    // Selene: vibrate on each on-screen keyboard tap.
+    void set_keyboard_rumble(bool enabled) { m_keyboard_rumble = enabled; }
+    [[nodiscard]] bool keyboard_rumble() const { return m_keyboard_rumble; }
+
     void set_keyboard_locale(int locale) { m_keyboard_locale = locale; }
     // Selene: never chosen (-1) -> ABNT2 for a pt-BR app, English otherwise;
     // an index past the end -> English.
@@ -400,6 +404,7 @@ class Settings : public Singleton<Settings> {
     ButtonOverrideType m_guide_system_button = ButtonOverrideType::NONE;
     int m_keyboard_fingers = 3;
     int m_keyboard_locale = -1;
+    bool m_keyboard_rumble = true;
     bool m_volume_amplification = false;
     int m_mouse_speed_multiplier               = 34;
     int m_mouse_scroll_multiplier              = 100;

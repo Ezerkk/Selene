@@ -32,6 +32,9 @@
                 id="keyboard_fingers"/>
 
             <brls:BooleanCell
+                id="keyboard_rumble"/>
+
+            <brls:BooleanCell
                 id="touchscreen_mouse_mode"/>
 
             <brls:Header

@@ -794,6 +794,9 @@ SettingsTab::SettingsTab() {
         Settings::instance().set_keyboard_locale(selected);
     });
 
+    keyboardRumble->init("selene/keyboard/rumble"_i18n, Settings::instance().keyboard_rumble(),
+                         [](bool value) { Settings::instance().set_keyboard_rumble(value); });
+
     std::vector<std::string> keyboardFingersOptions = {
         "3", "4", "5", "hints/off"_i18n};
     keyboardFingers->setText("settings/keyboard_fingers"_i18n);

@@ -24,7 +24,8 @@ Se o seu teclado físico do PC já é ABNT2 e digita `Ç` certinho, provavelment
 - durante o jogo, no teclado **completo**, pelo botão do globo (canto de baixo, à esquerda).
 
 Com o Selene em português, o ABNT2 já vem escolhido. A escolha fica salva.
-O **Tipo de teclado** (compacto ou completo) fica na mesma seção.
+O **Tipo de teclado** (compacto ou completo) e **Vibrar ao digitar** (ligado por padrão) ficam
+na mesma seção; **Vibrar ao digitar** também aparece no menu do jogo, na aba de opções.
 
 ## Compacto
 

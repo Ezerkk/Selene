@@ -243,6 +243,10 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
         }
     });
 
+    // Selene: vibration on keyboard taps, read on every tap.
+    keyboardRumble->init("selene/keyboard/rumble"_i18n, Settings::instance().keyboard_rumble(),
+                         [](bool value) { Settings::instance().set_keyboard_rumble(value); });
+
     touchscreenMouseMode->init("settings/touchscreen_mouse_mode"_i18n,
                                Settings::instance().touchscreen_mouse_mode(),
                                [](bool value) {

@@ -25,6 +25,9 @@ bool keysStateInited = false;
 brls::InputManager* inputManager = nullptr;
 
 void startRumbling() {
+    // Selene: the user can turn off the vibration on key taps.
+    if (!Settings::instance().keyboard_rumble())
+        return;
     rumbleLastButtonClicked = std::chrono::high_resolution_clock::now();
     if (!rumblingActive) {
         rumblingActive = true;

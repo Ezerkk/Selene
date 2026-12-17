@@ -275,7 +275,8 @@
         },
         "keyboard": {
             "layout": "Layout do teclado",
-            "layout_hint": "Com o layout ABNT2, o Windows do PC precisa usar o teclado Português (Brasil ABNT2)."
+            "layout_hint": "Com o layout ABNT2, o Windows do PC precisa usar o teclado Português (Brasil ABNT2).",
+            "rumble": "Vibrar ao digitar"
         }
     },
     "title": "Moonlight"
