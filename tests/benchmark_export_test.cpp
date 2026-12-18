@@ -10,6 +10,7 @@
 
 using namespace selene::benchmark;
 using selene_test::expect;
+using selene_test::near;
 namespace fs = std::filesystem;
 
 namespace {
@@ -61,7 +62,8 @@ size_t countJson(const fs::path& dir) {
 
 void json() {
     const auto j = nlohmann::json::parse(toJson(sampleRecord("2026-12-17T21:05:09")));
-    expect(j["schema"] == 2, "schema version is 2");
+    expect(j["schema"] == 3, "schema version is 3");
+    expect(j["profile"]["latency_mode"] == "stable", "default latency level");
     expect(j["captured_at"] == "2026-12-17T21:05:09", "capture time");
     expect(j["selene_version"] == "0.0.1", "Selene version");
     expect(j["profile"]["packet_size"] == 1392, "packet size in the profile");
@@ -82,6 +84,13 @@ void json() {
     expect(img["rcas"] == true && img["rcas_strength"] == 20, "image: RCAS and strength");
     expect(img["dithering"] == true && img["dithering_strength"] == 3, "image: dithering and strength");
     expect(img["color_range"] == "full", "image: color range");
+    record.profile.latencyMode = "low";
+    record.summary.frameLatencyMs.mean = 31.25;
+    record.summary.queueRepeatedFrames = 42;
+    const auto latency = nlohmann::json::parse(toJson(record));
+    expect(latency["profile"]["latency_mode"] == "low", "latency level in the profile");
+    near(latency["summary"]["frame_latency_ms"]["mean"].get<double>(), 31.25, 1e-9, "arrival-to-draw time");
+    expect(latency["summary"]["queue_repeated_frames"] == 42, "repeated frames");
     for (const char* key : {"host", "app", "ip", "mac", "host_name", "app_name"}) {
         expect(!j.contains(key) && !j["profile"].contains(key) && !j["device"].contains(key),
                std::string("no personal field: ") + key);
@@ -93,18 +102,19 @@ void csv() {
     const auto row = toCsvRow(sampleRecord("2026-12-17T21:05:09"));
     expect(csvColumns(header) == csvColumns(row), "header and row have the same number of columns");
     expect(row.find("\"HEVC, 10-bit\"") != std::string::npos, "a value with a comma is quoted");
-    expect(header.rfind("schema,", 0) == 0 && row.rfind("2,", 0) == 0, "CSV starts with the schema version");
-    const std::string imageColumns = ",downscale,upscaling,rcas,rcas_strength,dithering,dithering_strength,color_range";
-    expect(header.size() > imageColumns.size() &&
-               header.compare(header.size() - imageColumns.size(), imageColumns.size(), imageColumns) == 0,
-           "CSV ends with the image columns");
+    expect(header.rfind("schema,", 0) == 0 && row.rfind("3,", 0) == 0, "CSV starts with the schema version");
+    const std::string lastColumns = ",downscale,upscaling,rcas,rcas_strength,dithering,dithering_strength,color_range"
+                                    ",latency_mode,frame_latency_ms_mean,frame_latency_ms_p99,queue_repeated_frames";
+    expect(header.ends_with(lastColumns), "CSV ends with the image and latency columns");
     auto record = sampleRecord("2026-12-17T21:05:09");
     record.profile.image = {"smooth", false, true, 20, true, 3, true};
+    record.profile.latencyMode = "balanced";
+    record.summary.frameLatencyMs.mean = 33.333;
+    record.summary.frameLatencyMs.p99 = 40.5;
+    record.summary.queueRepeatedFrames = 12;
     const auto imageRow = toCsvRow(record);
-    const std::string imageValues = ",smooth,0,1,20,1,3,full";
-    expect(imageRow.size() > imageValues.size() &&
-               imageRow.compare(imageRow.size() - imageValues.size(), imageValues.size(), imageValues) == 0,
-           "CSV row ends with the image values");
+    const std::string lastValues = ",smooth,0,1,20,1,3,full,balanced,33.33,40.50,12";
+    expect(imageRow.ends_with(lastValues), "CSV row ends with the image and latency values");
     expect(csvColumns(header) == csvColumns(imageRow), "image row has as many columns as the header");
 
     // The filter cost is in the CSV too, so a spreadsheet can compare runs.

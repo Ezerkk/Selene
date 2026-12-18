@@ -263,6 +263,7 @@
             "loss": "Perda na rede",
             "receive": "Recepção (P99)",
             "decode": "Decodificação (P99)",
+            "frame_latency": "Chegada até o desenho (média / P99)",
             "render": "Desenho (P99)",
             "rtt": "Ping (média / P95)",
             "wifi": "Sinal Wi-Fi (mínimo)",

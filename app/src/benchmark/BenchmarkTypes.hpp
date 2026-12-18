@@ -22,6 +22,7 @@ struct BenchmarkSample {
     float decoderDelayMs = 0.0f;
     float renderMs = 0.0f;
     float gpuRenderMs = 0.0f;
+    float frameLatencyMs = -1.0f; // first packet to draw, averaged over a second
     float queueDepth = 0.0f;
     float queueTarget = 0.0f;
     float estimatedSourceFps = 0.0f;
@@ -35,6 +36,7 @@ struct BenchmarkSample {
     uint64_t queueOverflowDrops = 0;
     uint64_t queuePacingSkips = 0;
     uint64_t queueResyncs = 0;
+    uint64_t queueRepeatedFrames = 0;
 };
 
 struct DistributionSummary {
@@ -61,6 +63,7 @@ struct BenchmarkSummary {
     DistributionSummary gpuRenderMs;
     // receive + decode + decoder delay + render, per sample.
     DistributionSummary clientProcessingMs;
+    DistributionSummary frameLatencyMs;
     DistributionSummary queueDepth;
     DistributionSummary estimatedSourceFps;
     DistributionSummary rttMs;
@@ -75,6 +78,7 @@ struct BenchmarkSummary {
     uint64_t queueOverflowDrops = 0;
     uint64_t queuePacingSkips = 0;
     uint64_t queueResyncs = 0;
+    uint64_t queueRepeatedFrames = 0; // normal when the host sends fewer frames than the screen shows
     double stabilityScore = 0.0;
 };
 

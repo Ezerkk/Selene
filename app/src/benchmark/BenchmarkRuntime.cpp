@@ -183,6 +183,7 @@ bool BenchmarkRuntime::captureSample() {
     sample.decoderDelayMs = decode.current_decoder_delay;
     sample.renderMs = render.rendering_time;
     sample.gpuRenderMs = render.gpu_rendering_time;
+    sample.frameLatencyMs = static_cast<float>(holder.getFrameCounter().latencyMs);
     sample.queueDepth = static_cast<float>(holder.getFrameQueueSize());
     sample.queueTarget = static_cast<float>(holder.getFrameQueueTargetDepth());
     sample.estimatedSourceFps = static_cast<float>(holder.getFrameQueueEstimatedSourceFps());
@@ -200,6 +201,7 @@ bool BenchmarkRuntime::captureSample() {
     sample.queueOverflowDrops = holder.getFrameQueueOverflowDropStat();
     sample.queuePacingSkips = holder.getFrameQueuePacingSkipStat();
     sample.queueResyncs = holder.getFrameQueuePlayoutResyncStat();
+    sample.queueRepeatedFrames = holder.getFrameRepeatStat();
 
     std::lock_guard lock(m_mutex);
     sample.timestampMs = m_clock.activeMs();

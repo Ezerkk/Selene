@@ -263,6 +263,7 @@
             "loss": "Network loss",
             "receive": "Receive (P99)",
             "decode": "Decode (P99)",
+            "frame_latency": "Arrival to draw (avg / P99)",
             "render": "Render (P99)",
             "rtt": "Ping (mean / P95)",
             "wifi": "Wi-Fi signal (minimum)",

@@ -27,7 +27,15 @@ Desde a v0.3.0 os arquivos também guardam os **ajustes de imagem** ligados no c
 (bloco `image` no JSON; colunas `downscale`, `upscaling`, `rcas`, `rcas_strength`, `dithering`,
 `dithering_strength` e `color_range` no fim do CSV) e o tempo de GPU (`gpu_render_ms_mean` e
 `gpu_render_ms_p99` no CSV). Um `benchmarks.csv` de versão anterior, com outras colunas, é
-renomeado para `benchmarks-schema1.csv` (nada se perde) e um novo começa.
+renomeado para `benchmarks-schema1.csv` ou `benchmarks-schema2.csv` (nada se perde) e um novo começa.
+
+Desde a v0.4.0 (`schema` 3) os arquivos também guardam o nível de **Latência** escolhido no começo do
+teste (`latency_mode`: `stable`, `balanced` ou `low`), o tempo da chegada até o desenho
+(`frame_latency_ms`) e os quadros repetidos (`queue_repeated_frames`).
+
+**Ao comparar com arquivos antigos:** até a v0.3.0, o FPS do PC, o recebido e o decodificado saíam
+cerca de 2 acima do real. `queue_underflows` agora só conta quando a imagem para por 2 quadros ou mais
+(antes, qualquer fila vazia contava), e isso também entra na nota.
 
 ## Como comparar
 
@@ -44,6 +52,8 @@ renomeado para `benchmarks-schema1.csv` (nada se perde) e um novo começa.
 | FPS do PC | Quadros que o PC enviou | perto do FPS do stream; se for menor, o gargalo está no PC |
 | Perda na rede | Quadros perdidos no Wi-Fi | perto de 0% |
 | Recepção, decodificação, desenho (P99) | Tempo de cada etapa nos piores 1% dos momentos | mais baixo |
+| Chegada até o desenho (média / P99) | Do primeiro pacote do quadro chegar até o Switch desenhar o quadro; inclui a espera na fila. Não inclui o PC, o caminho na rede nem a tela | mais baixo |
+| Quadros repetidos (`queue_repeated_frames`, só no arquivo) | Vezes em que a tela mostrou o mesmo quadro de novo. É normal quando o PC manda menos de 60 por segundo, e não tira nota | mais baixo |
 | Ping | Ida e volta até o PC | mais baixo e estável |
 | Sinal Wi-Fi | Barras de 0 a 3 (o pior momento) | 3 |
 | Tempo de GPU (`gpu_render_ms`) | Quanto a GPU leva para desenhar cada quadro do vídeo, filtros incluídos | mais baixo; compare com e sem um filtro para ver o custo dele |
@@ -56,3 +66,4 @@ renomeado para `benchmarks-schema1.csv` (nada se perde) e um novo começa.
 - Deixe a **janela de debug desligada** (Configurações → Mostrar janela de debug): ela grava log no
   cartão SD e pesa no resultado. A aba avisa quando ela está ligada.
 - Mesmo jogo, mesma cena, mesma distância do roteador.
+- Não troque o nível de Latência no meio do teste: o arquivo guarda o nível do começo.

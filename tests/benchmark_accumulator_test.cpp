@@ -79,6 +79,12 @@ void unknownValuesAreSkipped() {
     expect(s.wifiSignalMin == 3, "unknown Wi-Fi signal does not lower the minimum");
     near(s.wifiSignalMean, 3.0, 1e-9, "unknown Wi-Fi signal does not lower the mean");
 
+    a.frameLatencyMs = 30.0f; // the app has no reading in the first second
+    BenchmarkAccumulator latency(60);
+    latency.addSample(a);
+    latency.addSample(b);
+    near(latency.summarize().frameLatencyMs.mean, 30.0, 1e-9, "unknown frame latency does not enter the distribution");
+
     BenchmarkAccumulator none(60);
     none.addSample(b);
     const auto n = none.summarize();
@@ -173,6 +179,19 @@ void queueFaultsCountedOnce() {
     near(BenchmarkAccumulator::calculateStabilityScore(s, 60), 100.0 - 7 * 0.75, 1e-9,
          "overflow drops are not counted twice");
 }
+
+void repeatsAreNotFaults() {
+    // A 57 fps source repeats about 180 frames a minute on a 60 Hz screen.
+    BenchmarkAccumulator acc(60);
+    for (int i = 0; i <= 240; ++i) {
+        auto sample = perfectSample(static_cast<uint64_t>(i) * 250);
+        sample.queueRepeatedFrames = 10 + static_cast<uint64_t>(i);
+        acc.addSample(sample);
+    }
+    const auto s = acc.summarize();
+    expect(s.queueRepeatedFrames == 240, "repeated frames are a delta");
+    near(s.stabilityScore, 100.0, 1e-9, "repeats do not lower the score");
+}
 } // namespace
 
 int main() {
@@ -181,6 +200,7 @@ int main() {
     counters();
     unknownValuesAreSkipped();
     stability();
+    repeatsAreNotFaults();
     pausesStartNewSegments();
     implausibleJumpIsAReset();
     lowPercentile();

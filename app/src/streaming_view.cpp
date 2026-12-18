@@ -529,6 +529,8 @@ bool StreamingView::startBenchmark() {
     profile.image.dithering = settings.dithering();
     profile.image.ditheringStrength = static_cast<int>(settings.dithering_strength() + 0.5f);
     profile.image.colorRangeFull = settings.color_range_full();
+    profile.latencyMode = selene::streaming::latencyModeName(
+        selene::streaming::latencyModeFromQueueSize(settings.frames_queue_size()));
     auto& runtime = selene::benchmark::BenchmarkRuntime::instance();
     if (!runtime.start(profile))
         return false;

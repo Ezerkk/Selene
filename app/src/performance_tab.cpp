@@ -92,6 +92,8 @@ void PerformanceTab::refresh() {
               fmt::format("{:.2f}% ({})", s.networkDropPercent, s.networkDroppedFrames));
     addResult("selene/performance/receive"_i18n, fmt::format("{:.1f} ms", s.receiveMs.p99));
     addResult("selene/performance/decode"_i18n, fmt::format("{:.1f} ms", s.decodeMs.p99));
+    addResult("selene/performance/frame_latency"_i18n,
+              fmt::format("{:.0f} / {:.0f} ms", s.frameLatencyMs.mean, s.frameLatencyMs.p99));
     addResult("selene/performance/render"_i18n, fmt::format("{:.1f} ms", s.renderMs.p99));
     addResult("selene/performance/rtt"_i18n, fmt::format("{:.0f} / {:.0f} ms", s.rttMs.mean, s.rttMs.p95));
     addResult("selene/performance/wifi"_i18n, s.wifiSignalMin < 0 ? "selene/performance/wifi_none"_i18n

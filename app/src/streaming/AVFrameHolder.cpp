@@ -107,6 +107,9 @@ AVFrame* AVFrameQueue::pop(bool* consumed) {
     }
 
     if (!decision.show) {
+        if (bufferFrame) {
+            framesRepeatedStat++;
+        }
         if (decision.scheduledHold) {
             scheduledHoldStat++;
         } else if (bufferFrame) {
@@ -200,6 +203,11 @@ size_t AVFrameQueue::getFakeFrameUsage() const {
 size_t AVFrameQueue::getFramesDropStat() const {
     std::lock_guard<std::mutex> lock(m_mutex);
     return framesDroppedStat;
+}
+
+size_t AVFrameQueue::getFramesRepeatStat() const {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    return framesRepeatedStat;
 }
 
 size_t AVFrameQueue::getEmptyQueueStat() const {
@@ -345,6 +353,7 @@ void AVFrameQueue::cleanup() {
     lastFrameCounter = {};
     fakeFrameUsedStat = 0;
     framesDroppedStat = 0;
+    framesRepeatedStat = 0;
     emptyQueueStat = 0;
     rebufferHoldStat = 0;
     overflowDropStat = 0;

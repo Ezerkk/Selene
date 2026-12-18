@@ -68,12 +68,12 @@ std::string toJson(const BenchmarkRecord& r) {
     const auto& s = r.summary;
     std::ostringstream out;
     out << "{\n";
-    out << "  \"schema\": 2,\n";
+    out << "  \"schema\": 3,\n";
     out << "  \"captured_at\": " << jsonString(r.capturedAt) << ",\n";
     out << "  \"selene_version\": " << jsonString(r.seleneVersion) << ",\n";
     out << "  \"profile\": {\"width\": " << p.width << ", \"height\": " << p.height << ", \"fps\": " << p.fps
         << ", \"bitrate_kbps\": " << p.bitrateKbps << ", \"packet_size\": " << p.packetSize
-        << ", \"codec\": " << jsonString(p.codec) << "},\n";
+        << ", \"codec\": " << jsonString(p.codec) << ", \"latency_mode\": " << jsonString(p.latencyMode) << "},\n";
     const auto& img = p.image;
     out << "  \"image\": {\"downscale\": " << jsonString(img.downscale)
         << ", \"upscaling\": " << (img.upscaling ? "true" : "false") << ", \"rcas\": " << (img.rcas ? "true" : "false")
@@ -101,6 +101,7 @@ std::string toJson(const BenchmarkRecord& r) {
     out << "    \"render_ms\": " << distribution(s.renderMs) << ",\n";
     out << "    \"gpu_render_ms\": " << distribution(s.gpuRenderMs) << ",\n";
     out << "    \"client_processing_ms\": " << distribution(s.clientProcessingMs) << ",\n";
+    out << "    \"frame_latency_ms\": " << distribution(s.frameLatencyMs) << ",\n";
     out << "    \"queue_depth\": " << distribution(s.queueDepth) << ",\n";
     out << "    \"rtt_ms\": " << distribution(s.rttMs) << ",\n";
     out << "    \"rtt_variance_ms\": " << distribution(s.rttVarianceMs) << ",\n";
@@ -113,7 +114,8 @@ std::string toJson(const BenchmarkRecord& r) {
     out << "    \"queue_skipped_frames\": " << s.queueSkippedFrames << ",\n";
     out << "    \"queue_overflow_drops\": " << s.queueOverflowDrops << ",\n";
     out << "    \"queue_pacing_skips\": " << s.queuePacingSkips << ",\n";
-    out << "    \"queue_resyncs\": " << s.queueResyncs << "\n";
+    out << "    \"queue_resyncs\": " << s.queueResyncs << ",\n";
+    out << "    \"queue_repeated_frames\": " << s.queueRepeatedFrames << "\n";
     out << "  }\n";
     out << "}\n";
     return out.str();
@@ -125,7 +127,8 @@ std::string csvHeader() {
            "host_fps_mean,network_drop_percent,receive_ms_p99,decode_ms_p99,render_ms_p99,"
            "client_processing_ms_p99,rtt_ms_mean,rtt_ms_p95,wifi_signal_min,queue_underflows,"
            "queue_skipped_frames,queue_overflow_drops,queue_pacing_skips,queue_resyncs,stats_overlay,battery_percent,"
-           "charging,gpu_render_ms_mean,gpu_render_ms_p99,downscale,upscaling,rcas,rcas_strength,dithering,dithering_strength,color_range";
+           "charging,gpu_render_ms_mean,gpu_render_ms_p99,downscale,upscaling,rcas,rcas_strength,dithering,dithering_strength,color_range,"
+           "latency_mode,frame_latency_ms_mean,frame_latency_ms_p99,queue_repeated_frames";
 }
 
 std::string toCsvRow(const BenchmarkRecord& r) {
@@ -133,7 +136,7 @@ std::string toCsvRow(const BenchmarkRecord& r) {
     const auto& d = r.runtime;
     const auto& s = r.summary;
     std::ostringstream out;
-    out << 2 << ',' << csvField(r.capturedAt) << ',' << csvField(r.seleneVersion) << ',' << csvField(d.operationMode) << ','
+    out << 3 << ',' << csvField(r.capturedAt) << ',' << csvField(r.seleneVersion) << ',' << csvField(d.operationMode) << ','
         << p.width << ',' << p.height << ',' << p.fps << ',' << p.bitrateKbps << ',' << csvField(p.codec) << ','
         << p.packetSize << ',' << d.cpuMHz << ',' << d.gpuMHz << ',' << d.memMHz << ','
         << (d.debugViewEnabled ? 1 : 0) << ',' << num(s.durationSeconds, 1) << ',' << num(s.stabilityScore, 1)
@@ -146,7 +149,9 @@ std::string toCsvRow(const BenchmarkRecord& r) {
         << ',' << (d.charging ? 1 : 0) << ',' << num(s.gpuRenderMs.mean, 2) << ',' << num(s.gpuRenderMs.p99, 2)
         << ',' << csvField(p.image.downscale) << ',' << (p.image.upscaling ? 1 : 0)
         << ',' << (p.image.rcas ? 1 : 0) << ',' << p.image.rcasStrengthPercent << ',' << (p.image.dithering ? 1 : 0)
-        << ',' << p.image.ditheringStrength << ',' << (p.image.colorRangeFull ? "full" : "limited");
+        << ',' << p.image.ditheringStrength << ',' << (p.image.colorRangeFull ? "full" : "limited")
+        << ',' << csvField(p.latencyMode) << ',' << num(s.frameLatencyMs.mean, 2) << ','
+        << num(s.frameLatencyMs.p99, 2) << ',' << s.queueRepeatedFrames;
     return out.str();
 }
 

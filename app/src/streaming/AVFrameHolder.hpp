@@ -40,6 +40,7 @@ public:
     [[nodiscard]] size_t capacity() const;
     [[nodiscard]] size_t getFakeFrameUsage() const;
     [[nodiscard]] size_t getFramesDropStat() const;
+    [[nodiscard]] size_t getFramesRepeatStat() const;
     [[nodiscard]] size_t getEmptyQueueStat() const;
     [[nodiscard]] size_t getRebufferHoldStat() const;
     [[nodiscard]] size_t getOverflowDropStat() const;
@@ -84,6 +85,7 @@ private:
     mutable std::mutex m_mutex;
     size_t fakeFrameUsedStat = 0;
     size_t framesDroppedStat = 0;
+    size_t framesRepeatedStat = 0; // Selene: draws that showed the last frame again
     size_t emptyQueueStat = 0;
     size_t rebufferHoldStat = 0;
     size_t overflowDropStat = 0;
@@ -138,6 +140,7 @@ class AVFrameHolder : public Singleton<AVFrameHolder> {
 
     [[nodiscard]] size_t getFakeFrameStat() const { return m_frame_queue.getFakeFrameUsage(); }
     [[nodiscard]] size_t getFrameDropStat() const { return m_frame_queue.getFramesDropStat(); }
+    [[nodiscard]] size_t getFrameRepeatStat() const { return m_frame_queue.getFramesRepeatStat(); }
     [[nodiscard]] size_t getFrameQueueSize() const { return m_frame_queue.size(); }
     [[nodiscard]] size_t getFrameQueueTargetDepth() const { return m_frame_queue.targetDepth(); }
     [[nodiscard]] size_t getFrameQueueCapacity() const { return m_frame_queue.capacity(); }

@@ -118,6 +118,7 @@ BenchmarkSummary BenchmarkAccumulator::summarize() const {
     result.clientProcessingMs = summarizeValues(collect(s, [](const auto& x) {
         return static_cast<double>(x.receiveMs) + x.decodeMs + x.decoderDelayMs + x.renderMs;
     }));
+    result.frameLatencyMs = summarizeValues(collect(s, [](const auto& x) { return x.frameLatencyMs; }, true));
     result.queueDepth = summarizeValues(collect(s, [](const auto& x) { return x.queueDepth; }));
     result.estimatedSourceFps = summarizeValues(collect(s, [](const auto& x) { return x.estimatedSourceFps; }));
     result.rttMs = summarizeValues(collect(s, [](const auto& x) { return x.rttMs; }, true));
@@ -146,6 +147,7 @@ BenchmarkSummary BenchmarkAccumulator::summarize() const {
     result.queueOverflowDrops = segmentedDelta(s, [](const auto& x) { return x.queueOverflowDrops; });
     result.queuePacingSkips = segmentedDelta(s, [](const auto& x) { return x.queuePacingSkips; });
     result.queueResyncs = segmentedDelta(s, [](const auto& x) { return x.queueResyncs; });
+    result.queueRepeatedFrames = segmentedDelta(s, [](const auto& x) { return x.queueRepeatedFrames; });
     result.stabilityScore = calculateStabilityScore(result, m_targetFps);
     return result;
 }
