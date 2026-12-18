@@ -106,6 +106,13 @@ void csv() {
                imageRow.compare(imageRow.size() - imageValues.size(), imageValues.size(), imageValues) == 0,
            "CSV row ends with the image values");
     expect(csvColumns(header) == csvColumns(imageRow), "image row has as many columns as the header");
+
+    // The filter cost is in the CSV too, so a spreadsheet can compare runs.
+    expect(header.find(",gpu_render_ms_mean,gpu_render_ms_p99,") != std::string::npos, "CSV has the GPU time");
+    auto timed = sampleRecord("2026-12-17T21:05:09");
+    timed.summary.gpuRenderMs.mean = 1.234;
+    timed.summary.gpuRenderMs.p99 = 2.5;
+    expect(toCsvRow(timed).find(",1.23,2.50,") != std::string::npos, "CSV row has the GPU time mean and P99");
     expect(header.find("rendered_fps_low1") != std::string::npos, "CSV has the FPS low tail");
     expect(header.find("queue_overflow_drops") != std::string::npos, "CSV has overflow drops");
     expect(header.find('\n') == std::string::npos && row.find('\n') == std::string::npos, "one line each");
@@ -153,6 +160,12 @@ void oldCsvIsKeptApart() {
     expect(saveBenchmark(dir, sampleRecord("2026-12-17T21:07:30")).has_value(), "save next to another old CSV");
     expect(fs::exists(dir / "benchmarks-schema1-2.csv"), "second old CSV gets its own name");
     expect(readFile(dir / "benchmarks-schema1.csv") == oldCsv, "first old CSV untouched");
+
+    // An old file from schema 2 is named after its own schema, not "schema1".
+    std::ofstream(dir / "benchmarks.csv", std::ios::binary | std::ios::trunc)
+        << "schema,captured_at,older_columns\r\n2,2026-12-17T20:00:00,x\r\n";
+    expect(saveBenchmark(dir, sampleRecord("2026-12-17T21:08:30")).has_value(), "save next to an old schema-2 CSV");
+    expect(fs::exists(dir / "benchmarks-schema2.csv"), "old schema-2 CSV is kept as benchmarks-schema2.csv");
 
     // Same header: rows keep appending to the same file.
     expect(saveBenchmark(dir, sampleRecord("2026-12-17T21:09:30")).has_value(), "save with the current header");

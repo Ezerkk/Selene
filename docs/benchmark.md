@@ -25,8 +25,9 @@ Os arquivos não guardam nome do PC, endereço de rede nem nome do jogo.
 
 Desde a v0.3.0 os arquivos também guardam os **ajustes de imagem** ligados no começo do teste
 (bloco `image` no JSON; colunas `downscale`, `upscaling`, `rcas`, `rcas_strength`, `dithering`,
-`dithering_strength` e `color_range` no fim do CSV). Um `benchmarks.csv` de versão anterior, com
-outras colunas, é renomeado para `benchmarks-schema1.csv` (nada se perde) e um novo começa.
+`dithering_strength` e `color_range` no fim do CSV) e o tempo de GPU (`gpu_render_ms_mean` e
+`gpu_render_ms_p99` no CSV). Um `benchmarks.csv` de versão anterior, com outras colunas, é
+renomeado para `benchmarks-schema1.csv` (nada se perde) e um novo começa.
 
 ## Como comparar
 

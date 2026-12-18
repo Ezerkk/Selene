@@ -125,7 +125,7 @@ std::string csvHeader() {
            "host_fps_mean,network_drop_percent,receive_ms_p99,decode_ms_p99,render_ms_p99,"
            "client_processing_ms_p99,rtt_ms_mean,rtt_ms_p95,wifi_signal_min,queue_underflows,"
            "queue_skipped_frames,queue_overflow_drops,queue_pacing_skips,queue_resyncs,stats_overlay,battery_percent,"
-           "charging,downscale,upscaling,rcas,rcas_strength,dithering,dithering_strength,color_range";
+           "charging,gpu_render_ms_mean,gpu_render_ms_p99,downscale,upscaling,rcas,rcas_strength,dithering,dithering_strength,color_range";
 }
 
 std::string toCsvRow(const BenchmarkRecord& r) {
@@ -143,7 +143,8 @@ std::string toCsvRow(const BenchmarkRecord& r) {
         << num(s.rttMs.mean, 2) << ',' << num(s.rttMs.p95, 2) << ',' << s.wifiSignalMin << ','
         << s.queueUnderflows << ',' << s.queueSkippedFrames << ',' << s.queueOverflowDrops << ','
         << s.queuePacingSkips << ',' << s.queueResyncs << ',' << csvField(d.statsOverlay) << ',' << d.batteryPercent
-        << ',' << (d.charging ? 1 : 0) << ',' << csvField(p.image.downscale) << ',' << (p.image.upscaling ? 1 : 0)
+        << ',' << (d.charging ? 1 : 0) << ',' << num(s.gpuRenderMs.mean, 2) << ',' << num(s.gpuRenderMs.p99, 2)
+        << ',' << csvField(p.image.downscale) << ',' << (p.image.upscaling ? 1 : 0)
         << ',' << (p.image.rcas ? 1 : 0) << ',' << p.image.rcasStrengthPercent << ',' << (p.image.dithering ? 1 : 0)
         << ',' << p.image.ditheringStrength << ',' << (p.image.colorRangeFull ? "full" : "limited");
     return out.str();

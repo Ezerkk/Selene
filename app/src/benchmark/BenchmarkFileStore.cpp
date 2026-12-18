@@ -31,23 +31,36 @@ bool setAsideOldCsv(const std::filesystem::path& csvPath) {
         return true;
 
     std::string firstLine;
+    std::string firstRow;
     {
         std::ifstream in(csvPath, std::ios::binary);
         if (!in)
             return false;
         std::getline(in, firstLine);
+        std::getline(in, firstRow);
     }
     if (!firstLine.empty() && firstLine.back() == '\r')
         firstLine.pop_back();
     if (firstLine == csvHeader())
         return true;
 
+    // Every row starts with its schema number; v0.1/v0.2 files are schema 1.
+    std::string schema;
+    for (char c : firstRow) {
+        if (!std::isdigit(static_cast<unsigned char>(c)))
+            break;
+        schema.push_back(c);
+    }
+    if (schema.empty())
+        schema = "1";
+
     const auto directory = csvPath.parent_path();
-    std::filesystem::path target = directory / "benchmarks-schema1.csv";
+    const std::string stem = "benchmarks-schema" + schema;
+    std::filesystem::path target = directory / (stem + ".csv");
     for (int n = 2; std::filesystem::exists(target, error); n++) {
         if (error)
             return false;
-        target = directory / ("benchmarks-schema1-" + std::to_string(n) + ".csv");
+        target = directory / (stem + "-" + std::to_string(n) + ".csv");
     }
     if (error)
         return false;
