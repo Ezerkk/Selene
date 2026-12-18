@@ -25,10 +25,11 @@ Criado por [Ezerkk](https://github.com/Ezerkk).
   `sdmc:/switch/Selene/benchmarks/` para comparar ajustes. Veja [docs/benchmark.md](docs/benchmark.md).
 - **Teclado ABNT2** na tela, compacto e completo, com `Ç`, acentos e AltGr. O Windows do PC
   precisa usar o teclado Português (Brasil ABNT2). Veja [docs/teclado.md](docs/teclado.md).
+- **Redução de imagem** (Bilinear / Suave / Nítida) para stream maior que a tela, como 1080p no
+  portátil, e **faixa de cor completa**. Veja [docs/imagem.md](docs/imagem.md).
 
 ## O que vem por aí
 
-- **Imagem melhor em bitrate baixo:** dithering, upscalers extras, cor em faixa completa, modos de tela.
 - **Opções de rede** para o Wi-Fi do Switch (tamanho de pacote).
 - **Integração com o Apollo:** display virtual na resolução do Switch, área de transferência e
   comandos do servidor.
@@ -84,9 +85,10 @@ O README original do Moonlight-Switch está em [docs/README-Moonlight-Switch.md]
 
 It is **in development**. Already in: its own name and data folder (`sdmc:/switch/Selene/`), a
 60 s in-stream benchmark with JSON/CSV export, and a Brazilian ABNT2 on-screen keyboard (compact
-and full-size; the host PC must use the Windows "Portuguese (Brazil ABNT2)" keyboard). Planned:
-image filters for low bitrates, Wi-Fi network options, Apollo virtual display integration,
-low-latency frame pacing and presets.
+and full-size; the host PC must use the Windows "Portuguese (Brazil ABNT2)" keyboard), and image
+options: Smooth / Sharp downscaling for streams larger than the screen (1080p in handheld) and full
+color range. Planned: Wi-Fi network options, Apollo virtual display integration, low-latency frame
+pacing and presets.
 
 Install `Selene.nro` from [Releases](https://github.com/Ezerkk/Selene/releases) to
 `sdmc:/switch/Selene/Selene.nro` and launch hbmenu through Title Redirection.
