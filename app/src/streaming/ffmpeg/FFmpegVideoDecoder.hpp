@@ -6,6 +6,7 @@
 
 #include "IFFmpegVideoDecoder.hpp"
 #include "AVFrameHolder.hpp"
+#include "StatsWindow.hpp"
 #include "FFmpegVideoDecoderPlatformHelpers.hpp"
 #include "FFmpegVideoDecoderLinuxHelpers.hpp"
 
@@ -70,7 +71,7 @@ class FFmpegVideoDecoder : public IFFmpegVideoDecoder {
 
     VideoDecodeStats m_video_decode_stats_progress = {};
     VideoDecodeStats m_video_decode_stats_cache = {};
-    uint64_t m_stats_window_start = 0;
+    selene::streaming::StatsWindow m_stats_window; // Selene
     int m_consecutive_decode_errors = 0;
     bool m_reconnect_requested = false;
     size_t m_ffmpeg_buffer_capacity = 0;

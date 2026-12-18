@@ -600,7 +600,7 @@ int FFmpegVideoDecoder::setup(int video_format, int width, int height,
     m_ffmpeg_buffer_capacity = DECODER_BUFFER_SIZE;
     m_consecutive_decode_errors = 0;
     m_reconnect_requested = false;
-    m_stats_window_start = 0;
+    m_stats_window.reset();
     m_ffmpeg_buffer =
         (char*)malloc(m_ffmpeg_buffer_capacity + AV_INPUT_BUFFER_PADDING_SIZE);
     if (m_ffmpeg_buffer == nullptr) {
@@ -716,10 +716,6 @@ int FFmpegVideoDecoder::submit_decode_unit(PDECODE_UNIT decode_unit) {
     {
         PLENTRY entry = decode_unit->bufferList;
 
-        if (m_video_decode_stats_progress.measurement_start_timestamp == 0) {
-            m_video_decode_stats_progress.measurement_start_timestamp = LiGetMillis();
-        }
-
         if (!m_last_frame) {
             m_last_frame = decode_unit->frameNumber;
         } else {
@@ -811,12 +807,7 @@ int FFmpegVideoDecoder::submit_decode_unit(PDECODE_UNIT decode_unit) {
             m_video_decode_stats_progress.current_decoded_frames += decoded_frames;
 
             // Publish the stats on a wall-clock window.
-            const uint64_t statsNow = LiGetMillis();
-            if (m_stats_window_start == 0) {
-                m_stats_window_start = statsNow;
-            }
-            if (statsNow - m_stats_window_start >= 500) {
-                m_stats_window_start = statsNow;
+            if (const auto window = m_stats_window.close(LiGetMillis())) {
                 // brls::Logger::debug("FPS: {}", frames / 5.0f);
 
                 m_video_decode_stats_cache = m_video_decode_stats_progress;
@@ -831,19 +822,13 @@ int FFmpegVideoDecoder::submit_decode_unit(PDECODE_UNIT decode_unit) {
 
                 m_video_decode_stats_progress.network_dropped_frames = m_video_decode_stats_cache.network_dropped_frames;
 
-                uint64_t now = LiGetMillis();
+                const float windowSeconds = static_cast<float>(*window) / 1000.0f;
                 m_video_decode_stats_cache.current_host_fps =
-                    (float)m_video_decode_stats_cache.total_frames /
-                    ((float)(now - m_video_decode_stats_cache.measurement_start_timestamp) /
-                    1000);
+                    (float)m_video_decode_stats_cache.total_frames / windowSeconds;
                 m_video_decode_stats_cache.current_received_fps =
-                        (float)m_video_decode_stats_cache.current_received_frames /
-                        ((float)(now - m_video_decode_stats_cache.measurement_start_timestamp) /
-                    1000);
+                    (float)m_video_decode_stats_cache.current_received_frames / windowSeconds;
                 m_video_decode_stats_cache.current_decoded_fps =
-                        (float)m_video_decode_stats_cache.current_decoded_frames /
-                        ((float)(now - m_video_decode_stats_cache.measurement_start_timestamp) /
-                    1000);
+                    (float)m_video_decode_stats_cache.current_decoded_frames / windowSeconds;
 
                 m_video_decode_stats_cache.current_receive_time = (float) m_video_decode_stats_cache.current_reassembly_time /
                                                                   (float) m_video_decode_stats_cache.current_received_frames;
