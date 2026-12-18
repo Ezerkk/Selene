@@ -122,13 +122,17 @@ namespace
     static_assert(sizeof(DitheringConstants) == 16,
                   "DitheringConstants must match std140 layout");
 
-    // Selene: std140 block of downscale_fsh.glsl (ratio, filter, axis).
+    // Selene: std140 block of downscale_fsh.glsl.
     struct DownscaleConstants
     {
-        float params[4];
+        float scale[4];
+        float axis[4];
+        float count[4];
+        float fetches[selene::video::kMaxDownscalePhases]
+                     [selene::video::kMaxDownscaleFetches][2];
     };
 
-    static_assert(sizeof(DownscaleConstants) == 16,
+    static_assert(sizeof(DownscaleConstants) == 16 * (3 + 192),
                   "DownscaleConstants must match std140 layout");
 
     struct SourceViewport
@@ -221,6 +225,35 @@ namespace
         constants.con3[1] = floatToBits(4.0f * inputHeightRcp);
         constants.con3[2] = 0;
         constants.con3[3] = 0;
+    }
+
+    // Selene: one downscaling pass, srcSize to outSize texels along one axis.
+    void populateDownscaleConstants(DownscaleConstants& constants,
+                                    selene::video::DownscaleFilter filter,
+                                    bool vertical, int srcSize, int outSize,
+                                    int targetWidth, int targetHeight) {
+        constants = {};
+        const int phases = selene::video::downscalePhases(srcSize, outSize);
+        const float texel = 1.0f / static_cast<float>(srcSize);
+        constants.scale[0] = 1.0f / static_cast<float>(targetWidth);
+        constants.scale[1] = 1.0f / static_cast<float>(targetHeight);
+        constants.scale[vertical ? 3 : 2] = texel;
+        constants.axis[vertical ? 1 : 0] = 1.0f;
+        constants.axis[2] = static_cast<float>(phases);
+        constants.axis[3] = 1.0f / static_cast<float>(phases);
+
+        const float ratio = static_cast<float>(srcSize) / static_cast<float>(outSize);
+        size_t count = 0;
+        for (int phase = 0; phase < phases; phase++) {
+            // Entries a phase does not use keep weight 0.
+            const auto fetches = selene::video::downscaleFetches(filter, phase, ratio);
+            for (size_t i = 0; i < fetches.size() && i < selene::video::kMaxDownscaleFetches; i++) {
+                constants.fetches[phase][i][0] = fetches[i].offset;
+                constants.fetches[phase][i][1] = fetches[i].weight;
+            }
+            count = std::max(count, fetches.size());
+        }
+        constants.count[0] = static_cast<float>(count);
     }
 
     void populateRcasConstants(RcasConstants& constants, float strength) {
@@ -888,14 +921,13 @@ void DKVideoRenderer::recordStaticCommands(AVFrame* frame) {
                    upscalingTargetHandle && sourceTextureId >= 0 &&
                    downscaleTempTextureId >= 0;
     if (useDownscale) {
-        const float filter = static_cast<float>(
-            static_cast<int>(Settings::instance().downscale_filter()));
-        DownscaleConstants horizontal = {
-            {static_cast<float>(m_frame_width) / static_cast<float>(m_screen_width),
-             filter, 0.0f, 0.0f}};
-        DownscaleConstants vertical = {
-            {static_cast<float>(m_frame_height) / static_cast<float>(m_screen_height),
-             filter, 1.0f, 0.0f}};
+        const auto filter = Settings::instance().downscale_filter();
+        DownscaleConstants horizontal;
+        DownscaleConstants vertical;
+        populateDownscaleConstants(horizontal, filter, false, m_frame_width,
+                                   m_screen_width, m_screen_width, m_frame_height);
+        populateDownscaleConstants(vertical, filter, true, m_frame_height,
+                                   m_screen_height, m_screen_width, m_screen_height);
         memcpy(downscaleUniformH.getCpuAddr(), &horizontal, sizeof(horizontal));
         memcpy(downscaleUniformV.getCpuAddr(), &vertical, sizeof(vertical));
     }

@@ -1,71 +1,49 @@
 #version 460
 
 // Selene: one axis of the Smooth / Sharp downscaling (run once horizontally,
-// once vertically). The weights repeat app/src/streaming/video/DownscaleFilter.cpp
-// exactly; that file is the tested reference (tests/downscale_filter_test.cpp).
-//   params.x: source texels per output pixel on this axis (ratio)
-//   params.y: filter, 1 = Smooth (area average), 2 = Sharp (stretched Catmull-Rom)
-//   params.z: axis, 0 = horizontal, 1 = vertical
+// once vertically). The CPU works out the reads and weights once
+// (downscaleFetches in app/src/streaming/video/DownscaleFilter.cpp, tested in
+// tests/downscale_filter_test.cpp) and this shader only applies them: working
+// the weights out here took over 16 ms per frame at the handheld GPU clock.
 
 layout (location = 0) in vec2 vTextureCoord;
 layout (location = 0) out vec4 outColor;
 
+// Linear, clamp-to-edge: one read blends two neighbouring texels.
 layout (binding = 0) uniform sampler2D inputTexture;
 
 layout (std140, binding = 0) uniform DownscaleSettings
 {
-    vec4 params;
+    vec4 scale;         // xy: 1 / output size, zw: one source texel along the axis (uv)
+    vec4 axis;          // xy: (1, 0) or (0, 1), z: phases, w: 1 / phases
+    vec4 count;         // x: reads per pixel
+    vec4 fetches[192];  // kMaxDownscalePhases * 3, two (offset, weight) reads each
 } u;
 
-const int MaxTaps = 10; // kMaxDownscaleTaps
-
-float catmullRom(float x)
+vec3 read(vec2 uv, vec2 fetch)
 {
-    x = abs(x);
-    if (x < 1.0)
-        return 1.5 * x * x * x - 2.5 * x * x + 1.0;
-    if (x < 2.0)
-        return -0.5 * x * x * x + 2.5 * x * x - 4.0 * x + 2.0;
-    return 0.0;
-}
-
-float areaWeight(float d, float ratio)
-{
-    float halfFootprint = 0.5 * ratio;
-    return max(0.0, min(d + 0.5, halfFootprint) - max(d - 0.5, -halfFootprint)) / ratio;
+    return textureLod(inputTexture, uv + u.scale.zw * fetch.x, 0.0).rgb * fetch.y;
 }
 
 void main()
 {
-    float ratio = u.params.x;
-    bool smoothFilter = u.params.y < 1.5;
-    bool vertical = u.params.z > 0.5;
+    vec2 uv = gl_FragCoord.xy * u.scale.xy;
+    float pixel = dot(gl_FragCoord.xy, u.axis.xy);
+    int slot = int(pixel - u.axis.z * floor(pixel * u.axis.w)) * 3;
 
-    ivec2 size = textureSize(inputTexture, 0);
-    ivec2 outPixel = ivec2(gl_FragCoord.xy);
-    int outIndex = vertical ? outPixel.y : outPixel.x;
-    int srcSize = vertical ? size.y : size.x;
-
-    float centre = (float(outIndex) + 0.5) * ratio;
-    float support = smoothFilter ? 0.5 * ratio + 0.5 : 2.0 * ratio;
-    int first = int(floor(centre - support));
-    int last = int(ceil(centre + support));
-
-    vec3 sum = vec3(0.0);
-    float weightSum = 0.0;
-    for (int i = 0; i < MaxTaps; i++) {
-        int j = first + i;
-        if (j > last)
-            break;
-        float d = (float(j) + 0.5) - centre;
-        float weight = smoothFilter ? areaWeight(d, ratio) : catmullRom(d / ratio);
-        if (weight == 0.0)
-            continue;
-        int texel = clamp(j, 0, srcSize - 1);
-        ivec2 coord = vertical ? ivec2(outPixel.x, texel) : ivec2(texel, outPixel.y);
-        sum += weight * texelFetch(inputTexture, coord, 0).rgb;
-        weightSum += weight;
+    vec4 pair = u.fetches[slot];
+    vec3 sum = read(uv, pair.xy);
+    if (u.count.x > 1.5) {
+        sum += read(uv, pair.zw);
+        if (u.count.x > 2.5) {
+            pair = u.fetches[slot + 1];
+            sum += read(uv, pair.xy) + read(uv, pair.zw);
+            if (u.count.x > 4.5) {
+                pair = u.fetches[slot + 2];
+                sum += read(uv, pair.xy) + read(uv, pair.zw);
+            }
+        }
     }
 
-    outColor = vec4(clamp(sum / weightSum, 0.0, 1.0), 1.0);
+    outColor = vec4(clamp(sum, 0.0, 1.0), 1.0);
 }

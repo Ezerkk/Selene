@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numeric>
 
 namespace selene::video {
 
@@ -43,11 +44,11 @@ float areaWeight(float d, float ratio) {
     const float half = 0.5f * ratio;
     return std::max(0.0f, std::min(d + 0.5f, half) - std::max(d - 0.5f, -half)) / ratio;
 }
-} // namespace
 
-std::vector<DownscaleTap> downscaleTaps(DownscaleFilter filter, int outIndex, float ratio, int srcSize) {
+// Normalized weights before any clamping to the image edges.
+std::vector<DownscaleTap> unclampedTaps(DownscaleFilter filter, int outIndex, float ratio) {
     std::vector<DownscaleTap> taps;
-    if (filter == DownscaleFilter::Bilinear || ratio <= 0.0f || srcSize <= 0)
+    if (filter == DownscaleFilter::Bilinear || ratio <= 0.0f)
         return taps;
 
     const float centre = (static_cast<float>(outIndex) + 0.5f) * ratio;
@@ -59,20 +60,55 @@ std::vector<DownscaleTap> downscaleTaps(DownscaleFilter filter, int outIndex, fl
     for (int j = first; j <= last; j++) {
         const float d = (static_cast<float>(j) + 0.5f) - centre;
         const float weight = filter == DownscaleFilter::Smooth ? areaWeight(d, ratio) : catmullRom(d / ratio);
-        if (weight == 0.0f)
+        // Rounding leaves specks such as 1e-8 where the curve crosses zero.
+        if (std::fabs(weight) < 1e-5f)
             continue;
-        const int texel = std::clamp(j, 0, srcSize - 1);
-        if (!taps.empty() && taps.back().texel == texel)
-            taps.back().weight += weight;
-        else
-            taps.push_back({texel, weight});
+        taps.push_back({j, weight});
         sum += weight;
     }
-
-    if (sum != 0.0f)
-        for (auto& tap : taps)
-            tap.weight /= sum;
+    for (auto& tap : taps)
+        tap.weight /= sum;
     return taps;
+}
+} // namespace
+
+std::vector<DownscaleTap> downscaleTaps(DownscaleFilter filter, int outIndex, float ratio, int srcSize) {
+    std::vector<DownscaleTap> taps;
+    if (srcSize <= 0)
+        return taps;
+    for (const auto& tap : unclampedTaps(filter, outIndex, ratio)) {
+        const int texel = std::clamp(tap.texel, 0, srcSize - 1);
+        if (!taps.empty() && taps.back().texel == texel)
+            taps.back().weight += tap.weight;
+        else
+            taps.push_back({texel, tap.weight});
+    }
+    return taps;
+}
+
+int downscalePhases(int srcSize, int outSize) {
+    if (srcSize <= 0 || outSize <= 0)
+        return 0;
+    const int phases = outSize / std::gcd(srcSize, outSize);
+    return phases <= kMaxDownscalePhases ? phases : 0;
+}
+
+std::vector<DownscaleFetch> downscaleFetches(DownscaleFilter filter, int phase, float ratio) {
+    const auto taps = unclampedTaps(filter, phase, ratio);
+    const float centre = (static_cast<float>(phase) + 0.5f) * ratio;
+
+    std::vector<DownscaleFetch> fetches;
+    for (size_t i = 0; i < taps.size(); i++) {
+        float weight = taps[i].weight;
+        float position = static_cast<float>(taps[i].texel) + 0.5f;
+        if (i + 1 < taps.size() && taps[i + 1].texel == taps[i].texel + 1 && (taps[i + 1].weight > 0.0f) == (weight > 0.0f)) {
+            weight += taps[i + 1].weight;
+            position += taps[i + 1].weight / weight;
+            i++;
+        }
+        fetches.push_back({position - centre, weight});
+    }
+    return fetches;
 }
 
 bool shouldDownscale(DownscaleFilter filter, int frameW, int frameH, int screenW, int screenH) {
@@ -84,6 +120,8 @@ bool shouldDownscale(DownscaleFilter filter, int frameW, int frameH, int screenW
     const float ratioX = static_cast<float>(frameW) / static_cast<float>(screenW);
     const float ratioY = static_cast<float>(frameH) / static_cast<float>(screenH);
     if (ratioX > kMaxDownscaleRatio || ratioY > kMaxDownscaleRatio)
+        return false;
+    if (downscalePhases(frameW, screenW) == 0 || downscalePhases(frameH, screenH) == 0)
         return false;
     return std::fabs(ratioX - ratioY) <= 0.01f * ratioY;
 }
