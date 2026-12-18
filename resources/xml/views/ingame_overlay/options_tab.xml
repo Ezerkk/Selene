@@ -102,6 +102,9 @@
                 height="84"
                 grow="1"/>
 
+            <brls:SelectorCell
+                id="latency_mode"/>
+
             <brls:Header
                 id="image_adjustments_header"
                 title="@i18n/settings/image_adjustments"

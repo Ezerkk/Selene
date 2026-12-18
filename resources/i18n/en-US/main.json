@@ -278,6 +278,12 @@
             "layout_hint": "With the ABNT2 layout, set the Windows PC keyboard to Portuguese (Brazil ABNT2).",
             "rumble": "Vibrate when typing"
         },
+        "network": {
+            "latency": "Latency",
+            "latency_stable": "Stable",
+            "latency_balanced": "Balanced",
+            "latency_low": "Low"
+        },
         "image": {
             "downscale": "Downscaling",
             "downscale_bilinear": "Bilinear",

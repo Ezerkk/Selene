@@ -159,8 +159,7 @@ void AVFrameQueue::configure(
     limit = capacityFor(configuredDepth);
     if (capacityLimit)
         limit = std::min(limit, capacityLimit);
-    targetBufferedFrames =
-        configuredDepth > 1 ? std::min<size_t>(configuredDepth - 1, 2) : 0;
+    targetBufferedFrames = selene::streaming::reserveForQueueSize(configuredDepth);
     targetBufferedFrames  = std::min(targetBufferedFrames, limit - 1);
     transferOwnership = transferOwnershipEnabled;
 #ifdef __SWITCH2__
@@ -170,6 +169,12 @@ void AVFrameQueue::configure(
     const auto mode = selene::streaming::FramePacer::Mode::Steady;
 #endif
     pacer.configure(targetBufferedFrames, limit, configuredStreamFps, mode);
+}
+
+void AVFrameQueue::setReserve(size_t reserve) {
+    std::lock_guard<std::mutex> lock(m_mutex);
+    pacer.setReserve(reserve);
+    targetBufferedFrames = pacer.reserve();
 }
 
 size_t AVFrameQueue::size() const {

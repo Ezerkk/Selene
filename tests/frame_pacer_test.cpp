@@ -222,6 +222,30 @@ void steadyDecisions() {
     expect(surplus.draw(4).drop == 0, "one at a time");
 }
 
+void reserveChanges() {
+    Playing lower(2);
+    lower.pacer.setReserve(0);
+    const auto cut = lower.draw(3);
+    expect(cut.show && cut.drop == 2, "a smaller reserve shortens the wait on the next draw");
+    expect(lower.draw(1).show, "and keeps playing");
+
+    Playing higher(0);
+    higher.pacer.setReserve(2);
+    size_t queued = 1, draws = 0;
+    for (; queued < 3 && draws < 30; ++draws) {
+        higher.pacer.onArrival(at(higher.now));
+        const auto decision = higher.draw(queued);
+        expect(decision.drop == 0, "a larger reserve never drops a frame");
+        expect(!decision.underflow, "and fills without a freeze");
+        queued += decision.show ? 0 : 1; // one frame arrives per refresh
+    }
+    expect(queued == 3, "the larger reserve is full within half a second");
+
+    Playing limited(2);
+    limited.pacer.setReserve(50);
+    expect(limited.pacer.reserve() == 7, "the reserve fits in the queue");
+}
+
 } // namespace
 
 int main() {
@@ -231,5 +255,6 @@ int main() {
     steadyStreams();
     otherModes();
     steadyDecisions();
+    reserveChanges();
     return selene_test::finish();
 }

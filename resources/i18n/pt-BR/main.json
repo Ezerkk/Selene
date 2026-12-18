@@ -278,6 +278,12 @@
             "layout_hint": "Com o layout ABNT2, o Windows do PC precisa usar o teclado Português (Brasil ABNT2).",
             "rumble": "Vibrar ao digitar"
         },
+        "network": {
+            "latency": "Latência",
+            "latency_stable": "Estável",
+            "latency_balanced": "Equilibrada",
+            "latency_low": "Baixa"
+        },
         "image": {
             "downscale": "Redução de imagem",
             "downscale_bilinear": "Bilinear",

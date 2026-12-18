@@ -32,6 +32,8 @@ class FramePacer {
     // reserve: frames kept waiting to absorb late ones.
     // capacity: most frames the queue may hold.
     void configure(size_t reserve, size_t capacity, int streamFps, Mode mode);
+    // Changes the reserve while playing, at most capacity - 1.
+    void setReserve(size_t reserve);
     // End of stream: forget the rhythm, keep the configuration.
     void reset();
     void onArrival(TimePoint now);

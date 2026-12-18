@@ -18,6 +18,7 @@
 #include "mapping_layout_editor.hpp"
 #include "halfcon_mapping_view.hpp"
 #include "keyboard_view.hpp"
+#include "LatencyMode.hpp"
 #include "UpscalingSupport.hpp"
 #ifdef __SWITCH2__
 #include "Switch2VideoDecoder.hpp"
@@ -460,6 +461,21 @@ SettingsTab::SettingsTab() {
                        [](int selected) { Settings::instance().set_audio_backend((AudioBackend)selected); });
 #else
     audioBackend->removeFromSuperView(true);
+#endif
+
+    // Selene: frames kept in reserve against late ones.
+#ifdef __SWITCH2__
+    latencyMode->removeFromSuperView(true);
+#else
+    latencyMode->init(
+        "selene/network/latency"_i18n,
+        {"selene/network/latency_stable"_i18n, "selene/network/latency_balanced"_i18n,
+         "selene/network/latency_low"_i18n},
+        static_cast<int>(selene::streaming::latencyModeFromQueueSize(Settings::instance().frames_queue_size())),
+        [](int selected) {
+            const auto mode = selene::streaming::latencyModeFromInt(selected);
+            Settings::instance().set_frames_queue_size(selene::streaming::queueSizeFor(mode));
+        });
 #endif
 
     optimal->init("settings/usops"_i18n, Settings::instance().sops(),

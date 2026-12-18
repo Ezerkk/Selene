@@ -9,6 +9,7 @@
 #include <borealis/platforms/switch/switch_input.hpp>
 #endif
 
+#include "AVFrameHolder.hpp"
 #include "helper.hpp"
 #include "MouseScrollSettings.hpp"
 #include "SystemButtonSettings.hpp"
@@ -281,6 +282,22 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
                              });
 #else
     powerProfileButton->removeFromSuperView(true);
+#endif
+
+    // Selene: applies at once, so levels can be compared while playing.
+#ifdef __SWITCH2__
+    latencyModeButton->removeFromSuperView(true);
+#else
+    latencyModeButton->init(
+        "selene/network/latency"_i18n,
+        {"selene/network/latency_stable"_i18n, "selene/network/latency_balanced"_i18n,
+         "selene/network/latency_low"_i18n},
+        static_cast<int>(selene::streaming::latencyModeFromQueueSize(Settings::instance().frames_queue_size())),
+        [](int selected) {
+            const auto mode = selene::streaming::latencyModeFromInt(selected);
+            Settings::instance().set_frames_queue_size(selene::streaming::queueSizeFor(mode));
+            AVFrameHolder::instance().setLatencyMode(mode);
+        });
 #endif
 
 #ifdef SUPPORT_UPSCALING

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "FramePacer.hpp"
+#include "LatencyMode.hpp"
 #include "Singleton.hpp"
 #include <array>
 #include <chrono>
@@ -31,6 +32,7 @@ public:
     AVFrame* acquireWriteFrame();
     void recycleWriteFrame(AVFrame*& frame);
     void configure(size_t queueLimit, int streamFps, bool transferOwnershipEnabled, size_t capacityLimit = 0);
+    void setReserve(size_t reserve); // Selene: live, the capacity stays
     static size_t capacityFor(size_t configuredQueueSize);
 
     [[nodiscard]] size_t size() const;
@@ -122,6 +124,12 @@ class AVFrameHolder : public Singleton<AVFrameHolder> {
     void prepare(int streamFps, bool transferOwnership = false, size_t capacityLimit = 0)
     {
         m_frame_queue.configure(Settings::instance().frames_queue_size(), streamFps, transferOwnership, capacityLimit);
+    }
+
+    // Selene: applies to the stream that is playing.
+    void setLatencyMode(selene::streaming::LatencyMode mode) {
+        m_frame_queue.setReserve(selene::streaming::reserveForQueueSize(
+            static_cast<size_t>(selene::streaming::queueSizeFor(mode))));
     }
 
     void cleanup() {

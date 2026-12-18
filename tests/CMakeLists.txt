@@ -53,3 +53,6 @@ selene_add_test(gpu_timing_test
 selene_add_test(frame_pacer_test
     tests/frame_pacer_test.cpp
     app/src/streaming/FramePacer.cpp)
+
+selene_add_test(stream_options_test
+    tests/stream_options_test.cpp)

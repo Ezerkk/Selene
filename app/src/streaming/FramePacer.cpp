@@ -29,6 +29,18 @@ void FramePacer::configure(size_t reserve, size_t capacity, int streamFps, Mode 
     reset();
 }
 
+void FramePacer::setReserve(size_t reserve) {
+    if (m_capacity > 0) {
+        reserve = std::min(reserve, m_capacity - 1);
+    }
+    if (reserve < m_reserve) {
+        // Jump to the new depth now; a larger reserve fills with a few repeats.
+        m_resyncNeeded = true;
+    }
+    m_reserve = reserve;
+    resetSteady();
+}
+
 void FramePacer::reset() {
     m_drawClockStarted = false;
     m_drawInterval = std::chrono::nanoseconds::zero();
