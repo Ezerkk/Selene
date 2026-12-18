@@ -5,7 +5,6 @@
 #include "DKVideoRenderer.hpp"
 #include "Settings.hpp"
 #include "ColorRange.hpp"
-#include "GpuTiming.hpp"
 #include <borealis/platforms/switch/switch_platform.hpp>
 
 #include <libavcodec/avcodec.h>
@@ -1328,6 +1327,18 @@ uint64_t timeCount = 0;
 
 void DKVideoRenderer::draw(NVGcontext* vg, int width, int height, AVFrame* frame,
                            int imageFormat) {
+    // Selene: the size given here is in UI units, which stay 1280x720 in dock
+    // (the UI is scaled 1.5x). The video passes need the pixels of the
+    // framebuffer, or they fill only part of the TV. deko3d keeps that size in
+    // the native window, and it changes together with the framebuffer.
+    u32 pixelWidth = 0;
+    u32 pixelHeight = 0;
+    if (R_SUCCEEDED(nwindowGetDimensions(nwindowGetDefault(), &pixelWidth, &pixelHeight)) &&
+        pixelWidth > 0 && pixelHeight > 0) {
+        width = static_cast<int>(pixelWidth);
+        height = static_cast<int>(pixelHeight);
+    }
+
     checkAndInitialize(width, height, frame);
     if (!m_is_initialized) {
         return;
@@ -1343,12 +1354,12 @@ void DKVideoRenderer::draw(NVGcontext* vg, int width, int height, AVFrame* frame
     updateFrameMapping(frame);
 
     // Selene: GPU time of the previous frame's video work. Each report is
-    // {counter value, timestamp}; a pair still in flight reads as end <
-    // start and is skipped.
+    // {counter value, timestamp}; GpuPassTimer pairs them up when the
+    // GPU is still drawing at this point.
     if (gpuTimestampBuffer) {
         const volatile uint64_t* reports =
             static_cast<const volatile uint64_t*>(gpuTimestampBuffer.getCpuAddr());
-        if (const auto micros = selene::video::gpuPassMicros(reports[1], reports[3])) {
+        if (const auto micros = gpuPassTimer.sample(reports[1], reports[3])) {
             m_video_render_stats_progress.total_gpu_render_time_us += *micros;
             m_video_render_stats_progress.gpu_timed_frames++;
         }

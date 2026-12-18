@@ -3,6 +3,7 @@
 #pragma once
 #include "IVideoRenderer.hpp"
 #include "DownscaleFilter.hpp"
+#include "GpuTiming.hpp"
 #include <deko3d.hpp>
 
 #include <glm/mat4x4.hpp>
@@ -85,6 +86,7 @@ class DKVideoRenderer : public IVideoRenderer {
     // Selene: two GPU counter reports ({value, timestamp} each): start of the
     // video work and its end, read back one frame later for the GPU time.
     CMemPool::Handle gpuTimestampBuffer;
+    selene::video::GpuPassTimer gpuPassTimer;
   #ifdef SUPPORT_UPSCALING
     CMemPool::Handle easuUniformBuffer;
     CMemPool::Handle ditheringUniformBuffer;
