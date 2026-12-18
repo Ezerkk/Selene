@@ -11,13 +11,21 @@ constexpr double kArrivalRateSmoothing = 0.35;
 constexpr double kOccupancyCorrectionPerFrame = 0.01;
 constexpr double kMaximumOccupancyCorrection = 0.08;
 
+// Selene: a source this close to the screen rate (54 to 61 fps at 60 Hz) shows
+// one frame per refresh. The credit below hovers around 1 there, so it kept
+// skipping one frame and repeating another, up to 70 times a minute.
+constexpr double kSteadyMinimum = 0.90;
+constexpr double kSteadyMaximum = 1.02;
+constexpr size_t kRefillDraws = 6;   // low for 0.1 s: repeat once, the reserve grows back
+constexpr size_t kSurplusDraws = 60; // high for 1 s: drop one, the wait shrinks back
+
 } // namespace
 
-void FramePacer::configure(size_t reserve, size_t capacity, int streamFps, bool presentOnArrival) {
+void FramePacer::configure(size_t reserve, size_t capacity, int streamFps, Mode mode) {
     m_reserve = reserve;
     m_capacity = capacity;
     m_streamFps = streamFps;
-    m_presentOnArrival = presentOnArrival;
+    m_mode = mode;
     reset();
 }
 
@@ -25,6 +33,7 @@ void FramePacer::reset() {
     m_drawClockStarted = false;
     m_drawInterval = std::chrono::nanoseconds::zero();
     resetArrivalRate();
+    resetSteady();
     m_frameCredit = 0.0;
     m_startupBuffering = true;
     m_resyncNeeded = true;
@@ -80,6 +89,7 @@ void FramePacer::onArrival(TimePoint now) {
 
 void FramePacer::onOverflow() {
     resetArrivalRate();
+    resetSteady();
     m_resyncNeeded = true;
 }
 
@@ -111,6 +121,7 @@ FramePacer::Decision FramePacer::onDraw(size_t queued, TimePoint now) {
         if (backlogResync) {
             resetArrivalRate();
         }
+        resetSteady();
         m_resyncNeeded = false;
         m_frameCredit = 0.0;
         decision.resync = true;
@@ -118,7 +129,13 @@ FramePacer::Decision FramePacer::onDraw(size_t queued, TimePoint now) {
         return decision;
     }
 
-    const size_t due = framesDue(queued);
+    const double framesPerDraw = sourceFramesPerDraw();
+    if (m_mode == Mode::Steady && framesPerDraw >= kSteadyMinimum && framesPerDraw <= kSteadyMaximum) {
+        return steadyDraw(queued);
+    }
+    resetSteady();
+
+    const size_t due = framesDue(queued, framesPerDraw);
     if (due == 0) {
         decision.scheduledHold = true;
         return decision;
@@ -140,23 +157,54 @@ FramePacer::Decision FramePacer::onDraw(size_t queued, TimePoint now) {
     return decision;
 }
 
-size_t FramePacer::framesDue(size_t queued) {
-    if (m_presentOnArrival) {
+FramePacer::Decision FramePacer::steadyDraw(size_t queued) {
+    Decision decision;
+    m_frameCredit = 0.0;
+    m_lowDraws = queued <= m_reserve ? m_lowDraws + 1 : 0;
+    m_surplusDraws = queued >= m_reserve + 2 ? m_surplusDraws + 1 : 0;
+
+    if (queued == 0 || m_lowDraws >= kRefillDraws) {
+        m_lowDraws = 0;
+        m_surplusDraws = 0;
+        // A source under 60 fps needs a repeat now and then. Two in a row are
+        // a freeze, counted once however long it lasts.
+        m_repeatsInRow++;
+        decision.underflow = m_repeatsInRow == 2;
+        decision.scheduledHold = !decision.underflow;
+        return decision;
+    }
+
+    if (m_surplusDraws >= kSurplusDraws) {
+        m_surplusDraws = 0;
+        decision.drop = 1;
+    }
+    m_repeatsInRow = 0;
+    decision.show = true;
+    return decision;
+}
+
+double FramePacer::sourceFramesPerDraw() const {
+    if (m_arrivalRateSamples == 0 || m_sourceInterval <= std::chrono::nanoseconds::zero() ||
+        m_drawInterval <= std::chrono::nanoseconds::zero()) {
+        return 0.0;
+    }
+    return static_cast<double>(m_drawInterval.count()) / static_cast<double>(m_sourceInterval.count());
+}
+
+size_t FramePacer::framesDue(size_t queued, double baseFramesPerDraw) {
+    if (m_mode == Mode::OnArrival) {
         // Native Vulkan/VRR presents on arrivals. A second local-clock gate
         // would delay an already-ready frame until another decoder wakeup.
         return 1;
     }
 
-    if (m_arrivalRateSamples == 0 || m_sourceInterval <= std::chrono::nanoseconds::zero() ||
-        m_drawInterval <= std::chrono::nanoseconds::zero()) {
+    if (baseFramesPerDraw <= 0.0) {
         // During the short measurement warm-up, consume only above the jitter
         // reserve. This follows arrivals without assuming configured FPS is
         // the FPS the host is actually producing.
         return queued > m_reserve ? 1 : 0;
     }
 
-    const double baseFramesPerDraw =
-        static_cast<double>(m_drawInterval.count()) / static_cast<double>(m_sourceInterval.count());
     const double desiredDepth = static_cast<double>(m_reserve + 1);
     const double depthError = static_cast<double>(queued) - desiredDepth;
     const double occupancyCorrection = std::clamp(depthError * kOccupancyCorrectionPerFrame,
@@ -195,6 +243,12 @@ void FramePacer::measureDraw(TimePoint now) {
     } else {
         m_drawInterval = (m_drawInterval * 15 + drawInterval) / 16;
     }
+}
+
+void FramePacer::resetSteady() {
+    m_lowDraws = 0;
+    m_surplusDraws = 0;
+    m_repeatsInRow = 0;
 }
 
 void FramePacer::resetArrivalRate() {

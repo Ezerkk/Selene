@@ -39,6 +39,7 @@ struct Network {
     double sourceFps;
     double jitterMs;
     double spikeChance; // a frame 15-60 ms late
+    int streamFps = 60; // what the app asked the host for
 };
 
 // Per minute, except waitMs (average time from arrival to draw).
@@ -50,7 +51,7 @@ struct Result {
 };
 
 // Plays a stream on a 60 Hz screen, with the queue rules of AVFrameQueue.
-Result simulate(size_t reserve, const Network& net) {
+Result simulate(size_t reserve, const Network& net, FramePacer::Mode mode = FramePacer::Mode::Steady) {
     constexpr double minutes = 10;
     constexpr double endMs = minutes * 60000;
     Random random{0x9E3779B97F4A7C15ull};
@@ -64,7 +65,7 @@ Result simulate(size_t reserve, const Network& net) {
 
     const size_t capacity = reserve + 6;
     FramePacer pacer;
-    pacer.configure(reserve, capacity, static_cast<int>(std::lround(net.sourceFps)), false);
+    pacer.configure(reserve, capacity, net.streamFps, mode);
     std::deque<double> queue;
     size_t next = 0, shown = 0, skips = 0, repeats = 0, freezes = 0, sameFrame = 0;
     double wait = 0;
@@ -101,7 +102,7 @@ struct Playing {
     FramePacer pacer;
     double now = 0;
     explicit Playing(size_t reserve) {
-        pacer.configure(reserve, reserve + 6, 60, false);
+        pacer.configure(reserve, reserve + 6, 60, FramePacer::Mode::Steady);
         for (int i = 0; i < 120; ++i) {
             pacer.onArrival(at(now));
             draw(reserve + 1);
@@ -115,14 +116,14 @@ struct Playing {
 
 void startup() {
     FramePacer pacer;
-    pacer.configure(2, 8, 60, false);
+    pacer.configure(2, 8, 60, FramePacer::Mode::Steady);
     const auto waiting = pacer.onDraw(2, at(0));
     expect(!waiting.show && waiting.startupHold, "reserve 2: two frames are not enough to start");
     const auto started = pacer.onDraw(3, at(kRefreshMs));
     expect(started.show && started.drop == 0 && started.resync, "starts once there is one over the reserve");
 
     FramePacer low;
-    low.configure(0, 6, 60, false);
+    low.configure(0, 6, 60, FramePacer::Mode::Steady);
     expect(!low.onDraw(0, at(0)).show, "reserve 0: nothing to show yet");
     expect(low.onDraw(1, at(kRefreshMs)).show, "reserve 0: shows the first frame at once");
 }
@@ -148,14 +149,77 @@ void recovery() {
 }
 
 void slowStreams() {
-    const auto thirty = simulate(2, {30, 4, 0});
+    const auto thirty = simulate(2, {30, 4, 0, 30});
     expect(thirty.skips < 1, "30 fps never skips");
     near(thirty.repeats, 1800, 5, "30 fps shows each frame twice");
     near(thirty.waitMs, 96.7, 2, "30 fps keeps the wait it always had");
 }
 
+// The rule for a source close to the screen rate, at each reserve.
 void steadyStreams() {
-    expect(simulate(2, {59.8, 3, 0}).skips > 20, "the XITRIX control skips at 59.8 fps");
+    const std::string names[] = {"reserve 0", "reserve 1", "reserve 2"};
+    const double cleanWait[] = {15, 31, 48};
+    const double lateSkips[] = {20, 12, 5};
+    const double slowerSkips[] = {5, 3, 3}; // without a reserve, bursts after a gap pile up
+    Result late[3];
+    for (size_t reserve = 0; reserve < 3; ++reserve) {
+        const auto& name = names[reserve];
+        const auto clean = simulate(reserve, {59.8, 3, 0});
+        expect(clean.skips <= 2, name + ": 59.8 fps needs no skips");
+        expect(clean.waitMs <= cleanWait[reserve], name + ": 59.8 fps does not wait longer");
+
+        late[reserve] = simulate(reserve, {59.8, 4, 0.003});
+        expect(late[reserve].skips <= lateSkips[reserve], name + ": few skips with late frames");
+
+        expect(simulate(reserve, {60, 4, 0}).skips <= 2, name + ": 60 fps needs no skips");
+        // 60.2 fps really has 12 frames a minute too many.
+        expect(simulate(reserve, {60.2, 4, 0}).skips <= 15, name + ": 60.2 fps skips only the surplus");
+
+        const auto slower = simulate(reserve, {57, 4, 0.003});
+        expect(slower.skips <= slowerSkips[reserve], name + ": 57 fps barely skips");
+        expect(slower.repeats >= 175 && slower.repeats <= 190, name + ": 57 fps repeats what is missing");
+    }
+    expect(late[2].freezes <= 3, "reserve 2: late frames rarely freeze the picture");
+    expect(late[2].freezes < late[1].freezes && late[1].freezes < late[0].freezes,
+           "each extra frame in reserve absorbs more late frames");
+}
+
+void otherModes() {
+    expect(simulate(2, {59.8, 3, 0}, FramePacer::Mode::Credit).skips > 20, "credit mode keeps XITRIX's control");
+
+    FramePacer arrival;
+    arrival.configure(2, 8, 60, FramePacer::Mode::OnArrival);
+    expect(arrival.onDraw(3, at(0)).show, "on arrival: starts after the reserve");
+    expect(arrival.onDraw(1, at(8)).show, "on arrival: shows a frame as soon as it is there");
+    expect(arrival.onDraw(0, at(16)).underflow, "on arrival: nothing to show");
+}
+
+void steadyDecisions() {
+    Playing late(2);
+    expect(late.draw(2).show && late.draw(1).show, "a late frame uses the reserve");
+
+    Playing low(2);
+    for (int i = 0; i < 5; ++i)
+        expect(low.draw(2).show, "a short dip keeps playing");
+    const auto refill = low.draw(2);
+    expect(!refill.show && refill.scheduledHold, "a queue that stays low refills with one repeat");
+    expect(low.draw(3).show, "and then keeps playing");
+
+    Playing empty(2);
+    const auto first = empty.draw(0);
+    expect(!first.show && !first.underflow && first.scheduledHold, "one repeat is normal");
+    expect(empty.draw(0).underflow, "two in a row is a freeze");
+    expect(!empty.draw(0).underflow, "one freeze counts once");
+    const auto back = empty.draw(1);
+    expect(back.show && !back.resync, "the next frame shows at once");
+    expect(!empty.draw(0).underflow, "a new gap starts counting again");
+
+    Playing surplus(2);
+    for (int i = 0; i < 59; ++i)
+        expect(surplus.draw(4).drop == 0, "a short surplus is kept");
+    const auto trimmed = surplus.draw(4);
+    expect(trimmed.show && trimmed.drop == 1, "a surplus that stays for a second loses one frame");
+    expect(surplus.draw(4).drop == 0, "one at a time");
 }
 
 } // namespace
@@ -165,5 +229,7 @@ int main() {
     recovery();
     slowStreams();
     steadyStreams();
+    otherModes();
+    steadyDecisions();
     return selene_test::finish();
 }

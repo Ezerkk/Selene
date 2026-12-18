@@ -23,9 +23,15 @@ class FramePacer {
         bool underflow = false;     // a visible fault, not a normal repeat
     };
 
-    // reserve: frames kept waiting to absorb late ones. capacity: most frames
-    // the queue may hold. presentOnArrival: show every frame as it comes (VRR).
-    void configure(size_t reserve, size_t capacity, int streamFps, bool presentOnArrival);
+    enum class Mode {
+        Steady,    // one frame per refresh while the source is close to the screen rate
+        Credit,    // XITRIX's control at every rate
+        OnArrival, // every frame as it comes (Switch 2 with VRR)
+    };
+
+    // reserve: frames kept waiting to absorb late ones.
+    // capacity: most frames the queue may hold.
+    void configure(size_t reserve, size_t capacity, int streamFps, Mode mode);
     // End of stream: forget the rhythm, keep the configuration.
     void reset();
     void onArrival(TimePoint now);
@@ -39,12 +45,16 @@ class FramePacer {
   private:
     void measureDraw(TimePoint now);
     void resetArrivalRate();
-    size_t framesDue(size_t queued);
+    void resetSteady();
+    // Stream frames per screen refresh, 0 while the rhythm is unknown.
+    [[nodiscard]] double sourceFramesPerDraw() const;
+    Decision steadyDraw(size_t queued);
+    size_t framesDue(size_t queued, double baseFramesPerDraw);
 
     size_t m_reserve = 0;
     size_t m_capacity = 0;
     int m_streamFps = 0;
-    bool m_presentOnArrival = false;
+    Mode m_mode = Mode::Steady;
 
     std::chrono::nanoseconds m_sourceInterval{0};
     std::chrono::nanoseconds m_drawInterval{0};
@@ -55,6 +65,9 @@ class FramePacer {
     size_t m_arrivalRateSamples = 0;
     double m_estimatedSourceFps = 0.0;
     double m_frameCredit = 0.0;
+    size_t m_lowDraws = 0;     // refreshes in a row with the queue at or under the reserve
+    size_t m_surplusDraws = 0; // refreshes in a row with two or more frames over it
+    size_t m_repeatsInRow = 0;
     bool m_drawClockStarted = false;
     bool m_arrivalClockStarted = false;
     bool m_startupBuffering = true;

@@ -164,11 +164,12 @@ void AVFrameQueue::configure(
     targetBufferedFrames  = std::min(targetBufferedFrames, limit - 1);
     transferOwnership = transferOwnershipEnabled;
 #ifdef __SWITCH2__
-    const bool presentOnArrival = transferOwnership;
+    using Mode = selene::streaming::FramePacer::Mode;
+    const auto mode = transferOwnership ? Mode::OnArrival : Mode::Credit;
 #else
-    const bool presentOnArrival = false;
+    const auto mode = selene::streaming::FramePacer::Mode::Steady;
 #endif
-    pacer.configure(targetBufferedFrames, limit, configuredStreamFps, presentOnArrival);
+    pacer.configure(targetBufferedFrames, limit, configuredStreamFps, mode);
 }
 
 size_t AVFrameQueue::size() const {
