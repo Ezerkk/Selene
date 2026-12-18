@@ -27,10 +27,11 @@ Criado por [Ezerkk](https://github.com/Ezerkk).
   precisa usar o teclado Português (Brasil ABNT2). Veja [docs/teclado.md](docs/teclado.md).
 - **Redução de imagem** (Bilinear / Suave / Nítida) para stream maior que a tela, como 1080p no
   portátil, e **faixa de cor completa**. Veja [docs/imagem.md](docs/imagem.md).
+- **Latência** em três níveis, com troca no meio do jogo, menos quadros pulados e **tamanho do pacote**
+  configurável para Wi-Fi com perda. Veja [docs/latencia.md](docs/latencia.md).
 
 ## O que vem por aí
 
-- **Opções de rede** para o Wi-Fi do Switch (tamanho de pacote).
 - **Integração com o Apollo:** display virtual na resolução do Switch, área de transferência e
   comandos do servidor.
 - **Frame pacing de baixa latência** como opção.
