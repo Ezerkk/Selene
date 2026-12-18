@@ -15,8 +15,8 @@ Criado por [Ezerkk](https://github.com/Ezerkk).
 *[English summary below.](#english)*
 
 > [!NOTE]
-> **Em desenvolvimento.** Já tem o benchmark embutido e o teclado na tela **ABNT2**
-> (compacto e completo); a próxima etapa é a imagem em bitrate baixo.
+> **Em desenvolvimento.** Já tem o benchmark embutido, o teclado na tela **ABNT2**
+> (compacto e completo) e os filtros de imagem; a próxima etapa são as opções de rede.
 
 ## Já no Selene
 

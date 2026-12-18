@@ -10,7 +10,10 @@ namespace selene::video {
 
 enum class DownscaleFilter : int { Bilinear = 0, Smooth = 1, Sharp = 2 };
 
-// Saved value -> filter; anything unknown keeps today's bilinear path.
+// Until the user picks one: no shimmer, little blur, 6 ms of GPU in handheld.
+constexpr DownscaleFilter kDefaultDownscaleFilter = DownscaleFilter::Sharp;
+
+// Saved value -> filter; anything unknown falls back to the plain bilinear path.
 DownscaleFilter downscaleFilterFromInt(int value);
 // "bilinear", "smooth" or "sharp" (benchmark files).
 const char* downscaleFilterName(DownscaleFilter filter);

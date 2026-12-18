@@ -390,7 +390,7 @@ class Settings : public Singleton<Settings> {
     UpscalingMode m_upscaling_mode = UPSCALING_OFF;
     bool m_enable_dithering = false;
     int m_dithering_strength = 3;
-    bool m_enable_rcas = true;
+    bool m_enable_rcas = false; // Selene: Sharp downscaling is the default instead
     int m_rcas_strength = 20;
     bool m_click_by_tap = false;
     int m_decoder_threads = 4;
@@ -414,7 +414,7 @@ class Settings : public Singleton<Settings> {
     int m_keyboard_fingers = 3;
     int m_keyboard_locale = -1;
     bool m_keyboard_rumble = true;
-    selene::video::DownscaleFilter m_downscale_filter = selene::video::DownscaleFilter::Bilinear;
+    selene::video::DownscaleFilter m_downscale_filter = selene::video::kDefaultDownscaleFilter;
     bool m_color_range_full = false;
     bool m_volume_amplification = false;
     int m_mouse_speed_multiplier               = 34;

@@ -33,6 +33,7 @@ double weightOf(const std::vector<DownscaleTap>& taps, int texel) {
 }
 
 void filterNames() {
+    expect(kDefaultDownscaleFilter == DownscaleFilter::Sharp, "new installs start on Sharp");
     expect(downscaleFilterFromInt(-1) == DownscaleFilter::Bilinear, "-1 is Bilinear");
     expect(downscaleFilterFromInt(0) == DownscaleFilter::Bilinear, "0 is Bilinear");
     expect(downscaleFilterFromInt(1) == DownscaleFilter::Smooth, "1 is Smooth");

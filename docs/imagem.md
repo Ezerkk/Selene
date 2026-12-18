@@ -17,10 +17,10 @@ Com stream do tamanho da tela (720p no portátil, 1080p no dock) ela não faz na
 |---|---|
 | **Bilinear** | O jeito de sempre: rápido, mas pula detalhes e deixa bordas finas cintilando. |
 | **Suave** | Cada ponto da tela é a média exata da área do stream que ele cobre. Tira a cintilação; fica um pouco macio. |
-| **Nítida** | Filtro Catmull-Rom ajustado para redução. Tira a cintilação e mantém mais nitidez; pode deixar um contorno leve em bordas fortes. |
+| **Nítida** (padrão) | Filtro Catmull-Rom ajustado para redução. Tira a cintilação e mantém mais nitidez; pode deixar um contorno leve em bordas fortes. |
 
 A **Nitidez RCAS** roda depois da redução: com a **Suave**, ela devolve a nitidez sem trazer a
-cintilação de volta. A troca no menu do jogo vale na hora.
+cintilação de volta. Vem desligada em instalações novas. A troca no menu do jogo vale na hora.
 
 ## Faixa de cor
 
