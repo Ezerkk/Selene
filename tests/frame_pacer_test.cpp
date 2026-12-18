@@ -220,6 +220,26 @@ void stalls() {
     expect(simulate(2, {59.8, 3, 0, 60, 40}).freezes < 1, "reserve 2 hides a 40 ms stall");
 }
 
+// A game that does not hold 60 fps crosses the edge of the steady rule again and
+// again. Each crossing used to cost a freeze or a skip.
+void nearTheEdge() {
+    const std::string names[] = {"reserve 0", "reserve 1", "reserve 2"};
+    const double freezes[] = {11, 8, 4};
+    const double skips[] = {5, 2, 1};
+    for (size_t reserve = 0; reserve < 3; ++reserve) {
+        const auto edge = simulate(reserve, {54, 3, 0.003});
+        expect(edge.freezes <= freezes[reserve], names[reserve] + ": 54 fps freezes only for late frames");
+        expect(edge.skips <= skips[reserve], names[reserve] + ": 54 fps barely skips");
+
+        // Well under the edge the old control still runs (the steady rule would wait far less).
+        const auto slow = simulate(reserve, {45, 3, 0.003});
+        const auto before = simulate(reserve, {45, 3, 0.003}, FramePacer::Mode::Credit);
+        near(slow.skips, before.skips, 1, names[reserve] + ": 45 fps skips as before");
+        near(slow.waitMs, before.waitMs, 2, names[reserve] + ": 45 fps waits as before");
+        expect(slow.freezes <= before.freezes + 0.5, names[reserve] + ": 45 fps freezes no more than before");
+    }
+}
+
 void steadyDecisions() {
     Playing late(2);
     expect(late.draw(2).show && late.draw(1).show, "a late frame uses the reserve");
@@ -281,6 +301,7 @@ int main() {
     steadyStreams();
     otherModes();
     stalls();
+    nearTheEdge();
     steadyDecisions();
     reserveChanges();
     return selene_test::finish();

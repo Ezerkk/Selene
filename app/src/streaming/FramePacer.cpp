@@ -15,6 +15,9 @@ constexpr double kMaximumOccupancyCorrection = 0.08;
 // one frame per refresh. The credit below hovers around 1 there, so it kept
 // skipping one frame and repeating another, up to 70 times a minute.
 constexpr double kSteadyMinimum = 0.90;
+// Once steady it stays so down to here (48 fps). A game that does not hold 60 fps
+// kept crossing a single limit, and each change of rule cost a freeze or a skip.
+constexpr double kSteadyLeave = 0.80;
 constexpr double kSteadyMaximum = 1.02;
 constexpr size_t kRefillDraws = 6;   // low for 0.1 s: repeat once, the reserve grows back
 // Drop one once the surplus adds up to this. Each refresh adds the square of the
@@ -144,7 +147,9 @@ FramePacer::Decision FramePacer::onDraw(size_t queued, TimePoint now) {
     }
 
     const double framesPerDraw = sourceFramesPerDraw();
-    if (m_mode == Mode::Steady && framesPerDraw >= kSteadyMinimum && framesPerDraw <= kSteadyMaximum) {
+    const double steadyFrom = m_steady ? kSteadyLeave : kSteadyMinimum;
+    m_steady = m_mode == Mode::Steady && framesPerDraw >= steadyFrom && framesPerDraw <= kSteadyMaximum;
+    if (m_steady) {
         return steadyDraw(queued);
     }
     resetSteady();
@@ -267,6 +272,7 @@ void FramePacer::resetSteady() {
 }
 
 void FramePacer::resetArrivalRate() {
+    m_steady = false;
     m_arrivalClockStarted = false;
     m_arrivalWindowFrames = 0;
     m_arrivalRateSamples = 0;

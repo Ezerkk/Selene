@@ -67,6 +67,7 @@ class FramePacer {
     size_t m_arrivalRateSamples = 0;
     double m_estimatedSourceFps = 0.0;
     double m_frameCredit = 0.0;
+    bool m_steady = false;     // the last refresh used the steady rule
     size_t m_lowDraws = 0;     // refreshes in a row with the queue at or under the reserve
     size_t m_surplus = 0;      // grows while more than one frame sits over it
     size_t m_repeatsInRow = 0;
