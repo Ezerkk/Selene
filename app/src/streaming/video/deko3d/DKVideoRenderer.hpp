@@ -82,6 +82,9 @@ class DKVideoRenderer : public IVideoRenderer {
 
     CMemPool::Handle vertexBuffer;
     CMemPool::Handle transformUniformBuffer;
+    // Selene: two GPU counter reports ({value, timestamp} each): start of the
+    // video work and its end, read back one frame later for the GPU time.
+    CMemPool::Handle gpuTimestampBuffer;
   #ifdef SUPPORT_UPSCALING
     CMemPool::Handle easuUniformBuffer;
     CMemPool::Handle ditheringUniformBuffer;

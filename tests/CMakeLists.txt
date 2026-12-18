@@ -46,3 +46,6 @@ selene_add_test(downscale_filter_test
 
 selene_add_test(color_range_test
     tests/color_range_test.cpp)
+
+selene_add_test(gpu_timing_test
+    tests/gpu_timing_test.cpp)

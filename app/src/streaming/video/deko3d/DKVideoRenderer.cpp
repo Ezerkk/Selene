@@ -5,6 +5,7 @@
 #include "DKVideoRenderer.hpp"
 #include "Settings.hpp"
 #include "ColorRange.hpp"
+#include "GpuTiming.hpp"
 #include <borealis/platforms/switch/switch_platform.hpp>
 
 #include <libavcodec/avcodec.h>
@@ -310,6 +311,7 @@ DKVideoRenderer::~DKVideoRenderer() {
     releaseImageSlots();
     vertexBuffer.destroy();
     transformUniformBuffer.destroy();
+    gpuTimestampBuffer.destroy();
 }
 
 bool DKVideoRenderer::shouldUseUpscaling() const {
@@ -454,6 +456,9 @@ void DKVideoRenderer::checkAndInitialize(int width, int height, AVFrame* frame) 
     // Load the transform buffer
     transformUniformBuffer =
         pool_data->allocate(sizeof(Transformation), DK_UNIFORM_BUF_ALIGNMENT);
+    gpuTimestampBuffer = pool_data->allocate(4 * sizeof(uint64_t), 16);
+    if (gpuTimestampBuffer)
+        memset(gpuTimestampBuffer.getCpuAddr(), 0, gpuTimestampBuffer.getSize());
 #ifdef SUPPORT_UPSCALING
     easuUniformBuffer =
         pool_data->allocate(sizeof(EasuConstants), DK_UNIFORM_BUF_ALIGNMENT);
@@ -840,6 +845,9 @@ bool DKVideoRenderer::submitUpscalingPresentPass() {
         m_video_render_stats_progress.dithered_frames++;
     }
 
+    if (gpuTimestampBuffer)
+        presentCmdbuf.reportCounter(DkCounter_Timestamp,
+                                    gpuTimestampBuffer.getGpuAddr() + 2 * sizeof(uint64_t));
     queue.submitCommands(presentCmdMemRing.end(presentCmdbuf));
     return true;
 }
@@ -943,6 +951,9 @@ void DKVideoRenderer::recordStaticCommands(AVFrame* frame) {
     dk::ColorWriteState colorWriteState;
 
     cmdbuf.clear();
+    if (gpuTimestampBuffer)
+        cmdbuf.reportCounter(DkCounter_TimestampPipelineTop,
+                             gpuTimestampBuffer.getGpuAddr());
 
     auto bindFullscreenState = [&](const CShader& fragmentShaderRef) {
         cmdbuf.bindShaders(DkStageFlag_GraphicsMask,
@@ -1048,9 +1059,16 @@ void DKVideoRenderer::recordStaticCommands(AVFrame* frame) {
         // fence signal+wait, which drained the whole GPU.
         cmdbuf.barrier(DkBarrier_Fragments, DkInvalidateFlags_Image);
     }
+    // Selene: without post-processing the video work ends with this list;
+    // otherwise submitUpscalingPresentPass() writes the end timestamp.
+    const bool videoEndsHere = !(useUpscaling || useDithering || useRcas || useDownscale);
 #else
     drawDecodePass(displayTransformState);
+    const bool videoEndsHere = true;
 #endif
+    if (videoEndsHere && gpuTimestampBuffer)
+        cmdbuf.reportCounter(DkCounter_Timestamp,
+                             gpuTimestampBuffer.getGpuAddr() + 2 * sizeof(uint64_t));
     cmdlist = cmdbuf.finishList();
 
     m_color_space = colorSpace;
@@ -1292,6 +1310,18 @@ void DKVideoRenderer::draw(NVGcontext* vg, int width, int height, AVFrame* frame
     updateRenderState(width, height, frame);
     updateFrameMapping(frame);
 
+    // Selene: GPU time of the previous frame's video work. Each report is
+    // {counter value, timestamp}; a pair still in flight reads as end <
+    // start and is skipped.
+    if (gpuTimestampBuffer) {
+        const volatile uint64_t* reports =
+            static_cast<const volatile uint64_t*>(gpuTimestampBuffer.getCpuAddr());
+        if (const auto micros = selene::video::gpuPassMicros(reports[1], reports[3])) {
+            m_video_render_stats_progress.total_gpu_render_time_us += *micros;
+            m_video_render_stats_progress.gpu_timed_frames++;
+        }
+    }
+
     if (cmdlist != 0) {
 #ifdef SUPPORT_UPSCALING
         if (m_dithering_enabled || m_upscaling_enabled || m_rcas_enabled ||
@@ -1389,6 +1419,13 @@ void DKVideoRenderer::draw(NVGcontext* vg, int width, int height, AVFrame* frame
             m_video_render_stats_cache.sharpened_frames
                 ? ((float)m_video_render_stats_cache.total_sharpening_time /
                    (float)m_video_render_stats_cache.sharpened_frames) /
+                      1000.0f
+                : 0.0f;
+
+        m_video_render_stats_cache.gpu_rendering_time =
+            m_video_render_stats_cache.gpu_timed_frames
+                ? ((float)m_video_render_stats_cache.total_gpu_render_time_us /
+                   (float)m_video_render_stats_cache.gpu_timed_frames) /
                       1000.0f
                 : 0.0f;
     }
