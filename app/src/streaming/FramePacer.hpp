@@ -68,7 +68,7 @@ class FramePacer {
     double m_estimatedSourceFps = 0.0;
     double m_frameCredit = 0.0;
     size_t m_lowDraws = 0;     // refreshes in a row with the queue at or under the reserve
-    size_t m_surplusDraws = 0; // refreshes in a row with two or more frames over it
+    size_t m_surplus = 0;      // grows while more than one frame sits over it
     size_t m_repeatsInRow = 0;
     bool m_drawClockStarted = false;
     bool m_arrivalClockStarted = false;

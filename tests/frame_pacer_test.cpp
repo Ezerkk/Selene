@@ -40,6 +40,7 @@ struct Network {
     double jitterMs;
     double spikeChance; // a frame 15-60 ms late
     int streamFps = 60; // what the app asked the host for
+    double stallMs = 0; // every 5 s nothing arrives for this long, then all at once
 };
 
 // Per minute, except waitMs (average time from arrival to draw).
@@ -48,6 +49,7 @@ struct Result {
     double repeats = 0;
     double freezes = 0; // the same frame for two or more extra refreshes
     double waitMs = 0;
+    double waitAfterStallMs = 0; // same, for the second that follows each stall
 };
 
 // Plays a stream on a 60 Hz screen, with the queue rules of AVFrameQueue.
@@ -60,6 +62,9 @@ Result simulate(size_t reserve, const Network& net, FramePacer::Mode mode = Fram
         double late = std::fabs(random.gauss(net.jitterMs));
         if (random.uniform() < net.spikeChance)
             late += 15 + 45 * random.uniform();
+        const double stallEnd = std::floor(t / 5000) * 5000 + net.stallMs;
+        if (t >= 5000 && t + late < stallEnd)
+            late = stallEnd - t;
         arrivals.push_back(arrivals.empty() ? t + late : std::max(arrivals.back(), t + late));
     }
 
@@ -68,7 +73,8 @@ Result simulate(size_t reserve, const Network& net, FramePacer::Mode mode = Fram
     pacer.configure(reserve, capacity, net.streamFps, mode);
     std::deque<double> queue;
     size_t next = 0, shown = 0, skips = 0, repeats = 0, freezes = 0, sameFrame = 0;
-    double wait = 0;
+    double wait = 0, stallWait = 0;
+    size_t stallShown = 0;
     for (double now = 5; now < endMs; now += kRefreshMs) {
         for (; next < arrivals.size() && arrivals[next] <= now; ++next) {
             queue.push_back(arrivals[next]);
@@ -90,11 +96,17 @@ Result simulate(size_t reserve, const Network& net, FramePacer::Mode mode = Fram
         for (size_t i = 0; i < decision.drop; ++i, ++skips)
             queue.pop_front();
         wait += now - queue.front();
+        const double sinceStall = std::fmod(now, 5000) - net.stallMs;
+        if (now >= 5000 && sinceStall >= 0 && sinceStall < 1000) {
+            stallWait += now - queue.front();
+            ++stallShown;
+        }
         queue.pop_front();
         ++shown;
         sameFrame = 0;
     }
-    return {skips / minutes, repeats / minutes, freezes / minutes, wait / static_cast<double>(shown)};
+    return {skips / minutes, repeats / minutes, freezes / minutes, wait / static_cast<double>(shown),
+            stallWait / static_cast<double>(std::max<size_t>(stallShown, 1))};
 }
 
 // A pacer that has been playing a clean 60 fps stream for two seconds.
@@ -160,7 +172,7 @@ void steadyStreams() {
     const std::string names[] = {"reserve 0", "reserve 1", "reserve 2"};
     const double cleanWait[] = {15, 31, 48};
     const double lateSkips[] = {20, 12, 5};
-    const double slowerSkips[] = {5, 3, 3}; // without a reserve, bursts after a gap pile up
+    const double slowerSkips[] = {10, 4, 3}; // a small reserve drops bursts instead of waiting longer
     Result late[3];
     for (size_t reserve = 0; reserve < 3; ++reserve) {
         const auto& name = names[reserve];
@@ -192,6 +204,20 @@ void otherModes() {
     expect(arrival.onDraw(3, at(0)).show, "on arrival: starts after the reserve");
     expect(arrival.onDraw(1, at(8)).show, "on arrival: shows a frame as soon as it is there");
     expect(arrival.onDraw(0, at(16)).underflow, "on arrival: nothing to show");
+}
+
+// A Wi-Fi hiccup delivers its frames together; the wait must not stay long.
+void stalls() {
+    const std::string names[] = {"reserve 0", "reserve 1", "reserve 2"};
+    const double afterStall[] = {30, 45, 55};
+    const double overall[] = {18, 33, 48};
+    for (size_t reserve = 0; reserve < 3; ++reserve) {
+        const auto hiccup = simulate(reserve, {59.8, 3, 0, 60, 60});
+        expect(hiccup.waitAfterStallMs <= afterStall[reserve], names[reserve] + ": recovers soon after a 60 ms stall");
+        expect(hiccup.waitMs <= overall[reserve],
+               names[reserve] + ": stalls barely raise the average wait");
+    }
+    expect(simulate(2, {59.8, 3, 0, 60, 40}).freezes < 1, "reserve 2 hides a 40 ms stall");
 }
 
 void steadyDecisions() {
@@ -254,6 +280,7 @@ int main() {
     slowStreams();
     steadyStreams();
     otherModes();
+    stalls();
     steadyDecisions();
     reserveChanges();
     return selene_test::finish();

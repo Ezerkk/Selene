@@ -17,7 +17,9 @@ constexpr double kMaximumOccupancyCorrection = 0.08;
 constexpr double kSteadyMinimum = 0.90;
 constexpr double kSteadyMaximum = 1.02;
 constexpr size_t kRefillDraws = 6;   // low for 0.1 s: repeat once, the reserve grows back
-constexpr size_t kSurplusDraws = 60; // high for 1 s: drop one, the wait shrinks back
+// Drop one once the surplus adds up to this. Each refresh adds the square of the
+// extra frames: one extra lasts 1 s, the burst after a Wi-Fi stall goes quickly.
+constexpr size_t kSurplusLimit = 60;
 
 } // namespace
 
@@ -173,11 +175,12 @@ FramePacer::Decision FramePacer::steadyDraw(size_t queued) {
     Decision decision;
     m_frameCredit = 0.0;
     m_lowDraws = queued <= m_reserve ? m_lowDraws + 1 : 0;
-    m_surplusDraws = queued >= m_reserve + 2 ? m_surplusDraws + 1 : 0;
+    const size_t extra = queued > m_reserve + 1 ? queued - (m_reserve + 1) : 0;
+    m_surplus = extra > 0 ? m_surplus + extra * extra : 0;
 
     if (queued == 0 || m_lowDraws >= kRefillDraws) {
         m_lowDraws = 0;
-        m_surplusDraws = 0;
+        m_surplus = 0;
         // A source under 60 fps needs a repeat now and then. Two in a row are
         // a freeze, counted once however long it lasts.
         m_repeatsInRow++;
@@ -186,8 +189,8 @@ FramePacer::Decision FramePacer::steadyDraw(size_t queued) {
         return decision;
     }
 
-    if (m_surplusDraws >= kSurplusDraws) {
-        m_surplusDraws = 0;
+    if (m_surplus >= kSurplusLimit) {
+        m_surplus = 0;
         decision.drop = 1;
     }
     m_repeatsInRow = 0;
@@ -259,7 +262,7 @@ void FramePacer::measureDraw(TimePoint now) {
 
 void FramePacer::resetSteady() {
     m_lowDraws = 0;
-    m_surplusDraws = 0;
+    m_surplus = 0;
     m_repeatsInRow = 0;
 }
 
