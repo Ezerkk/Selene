@@ -286,7 +286,7 @@
             "color_range": "Color range",
             "color_range_limited": "Limited",
             "color_range_full": "Full",
-            "hint": "Downscaling only applies when the stream is larger than the screen (e.g. 1080p in handheld). Color range applies on the next connection."
+            "hint": "Downscaling only applies when the stream is larger than the screen (e.g. 1080p in handheld). Color range applies on the next connection; if blacks look gray with Full, switch back to Limited."
         }
     },
     "title": "Moonlight"

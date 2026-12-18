@@ -286,7 +286,7 @@
             "color_range": "Faixa de cor",
             "color_range_limited": "Limitada",
             "color_range_full": "Completa",
-            "hint": "Redução de imagem só age quando o stream é maior que a tela (ex.: 1080p no portátil). Faixa de cor vale na próxima conexão."
+            "hint": "Redução de imagem só age quando o stream é maior que a tela (ex.: 1080p no portátil). Faixa de cor vale na próxima conexão; se com Completa os pretos ficarem acinzentados, volte para Limitada."
         }
     },
     "title": "Moonlight"
