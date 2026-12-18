@@ -43,3 +43,6 @@ selene_add_test(host_key_sync_test
 selene_add_test(downscale_filter_test
     tests/downscale_filter_test.cpp
     app/src/streaming/video/DownscaleFilter.cpp)
+
+selene_add_test(color_range_test
+    tests/color_range_test.cpp)

@@ -47,6 +47,10 @@ class IVideoRenderer {
     // rebuild them from the next frame.
     virtual void invalidateHardwareResources() {}
 
+    // Selene: the colour range asked from the host (COLOR_RANGE_*), for
+    // decoders whose frames do not report it reliably.
+    virtual void setRequestedColorRange(int colorRange) {}
+
     // Default implementations
     virtual int getDecoderColorspace() {
         // Rec 601 is default

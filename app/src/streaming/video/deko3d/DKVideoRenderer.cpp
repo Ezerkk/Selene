@@ -4,6 +4,7 @@
 
 #include "DKVideoRenderer.hpp"
 #include "Settings.hpp"
+#include "ColorRange.hpp"
 #include <borealis/platforms/switch/switch_platform.hpp>
 
 #include <libavcodec/avcodec.h>
@@ -255,16 +256,15 @@ namespace
         Vertex{{+1.0f, +1.0f, 0.0f}, {1.0f, 0.0f}},
     };
 
-    static void getFrameColorInfo(AVFrame* frame, AVColorSpace& colorSpace,
-                                  bool& colorFull) {
-        colorFull = frame->color_range == AVCOL_RANGE_JPEG;
-
+    static void getFrameColorInfo(AVFrame* frame, bool requestedFull,
+                                  AVColorSpace& colorSpace, bool& colorFull) {
         // NVDEC/NVTEGRA frames can report JPEG range even when stream
         // negotiation requested limited range. This manifests as lifted blacks.
-        if (frame->format == AV_PIX_FMT_NVTEGRA &&
-            frame->color_range == AVCOL_RANGE_JPEG) {
-            colorFull = false;
-        }
+        // Selene: so for those frames the negotiated range wins (full range is
+        // an option now), and other frames keep the range they report.
+        colorFull = selene::video::resolveFrameColorFull(
+            frame->color_range == AVCOL_RANGE_JPEG,
+            frame->format == AV_PIX_FMT_NVTEGRA, requestedFull);
 
         switch (frame->colorspace) {
         case AVCOL_SPC_SMPTE170M:
@@ -848,7 +848,7 @@ bool DKVideoRenderer::submitUpscalingPresentPass() {
 void DKVideoRenderer::recordStaticCommands(AVFrame* frame) {
     AVColorSpace colorSpace = AVCOL_SPC_UNSPECIFIED;
     bool colorFull = false;
-    getFrameColorInfo(frame, colorSpace, colorFull);
+    getFrameColorInfo(frame, m_requested_color_full, colorSpace, colorFull);
 #ifdef SUPPORT_UPSCALING
     const bool requestedDithering = shouldUseDithering();
 #else
@@ -1073,7 +1073,7 @@ void DKVideoRenderer::recordStaticCommands(AVFrame* frame) {
 void DKVideoRenderer::updateRenderState(int width, int height, AVFrame* frame) {
     AVColorSpace colorSpace = AVCOL_SPC_UNSPECIFIED;
     bool colorFull = false;
-    getFrameColorInfo(frame, colorSpace, colorFull);
+    getFrameColorInfo(frame, m_requested_color_full, colorSpace, colorFull);
 
     const bool frameSizeChanged =
         m_frame_width != frame->width || m_frame_height != frame->height;
@@ -1214,6 +1214,10 @@ void DKVideoRenderer::updateFrameMapping(AVFrame* frame) {
     }
 
     queue.submitCommands(updateCmdMemRing.end(updateCmdbuf));
+}
+
+void DKVideoRenderer::setRequestedColorRange(int colorRange) {
+    m_requested_color_full = colorRange == COLOR_RANGE_FULL;
 }
 
 void DKVideoRenderer::invalidateHardwareResources() {

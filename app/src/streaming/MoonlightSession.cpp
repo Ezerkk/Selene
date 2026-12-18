@@ -343,7 +343,12 @@ void MoonlightSession::start(ServerCallback<bool> callback, bool is_sunshine) {
         context->setDockedHighRefresh(m_config.fps >= 120 && m_config.height <= 1440);
     m_config.colorSpace = COLORSPACE_REC_709;
     m_config.colorRange = COLOR_RANGE_LIMITED;
+#else
+    // Selene: full range (0-255) colour when the user picked it.
+    m_config.colorRange = Settings::instance().color_range_full() ? COLOR_RANGE_FULL : COLOR_RANGE_LIMITED;
 #endif
+    if (m_video_renderer)
+        m_video_renderer->setRequestedColorRange(m_config.colorRange);
     m_config.audioConfiguration = AUDIO_CONFIGURATION_STEREO;
     m_config.packetSize = 1392;
     m_config.streamingRemotely = STREAM_CFG_AUTO;

@@ -24,6 +24,7 @@ class DKVideoRenderer : public IVideoRenderer {
     VideoRenderStats* video_render_stats() override;
 
     void invalidateHardwareResources() override;
+    void setRequestedColorRange(int colorRange) override;
 
   private:
     void checkAndInitialize(int width, int height, AVFrame* frame);
@@ -137,6 +138,7 @@ class DKVideoRenderer : public IVideoRenderer {
     int m_upscaling_target_height = 0;
   #endif
     int m_color_space = -1;
+    bool m_requested_color_full = false;
     bool m_color_full = false;
     bool m_dithering_enabled = false;
     bool m_upscaling_enabled = false;
