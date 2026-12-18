@@ -45,6 +45,7 @@ class FramePacer {
     [[nodiscard]] double estimatedSourceFps() const { return m_estimatedSourceFps; }
 
   private:
+    Decision decide(size_t queued, TimePoint now);
     void measureDraw(TimePoint now);
     void resetArrivalRate();
     void resetSteady();
@@ -61,12 +62,14 @@ class FramePacer {
     std::chrono::nanoseconds m_sourceInterval{0};
     std::chrono::nanoseconds m_drawInterval{0};
     TimePoint m_lastDraw{};
+    TimePoint m_lastShow{};
     TimePoint m_arrivalWindowStart{};
     TimePoint m_lastArrival{};
     size_t m_arrivalWindowFrames = 0;
     size_t m_arrivalRateSamples = 0;
     double m_estimatedSourceFps = 0.0;
     double m_frameCredit = 0.0;
+    bool m_catchUp = false;    // the picture stood still: show what waited, one frame per refresh
     bool m_steady = false;     // the last refresh used the steady rule
     size_t m_lowDraws = 0;     // refreshes in a row with the queue at or under the reserve
     size_t m_surplus = 0;      // grows while more than one frame sits over it

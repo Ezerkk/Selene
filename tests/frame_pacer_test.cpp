@@ -240,6 +240,50 @@ void nearTheEdge() {
     }
 }
 
+// Wi-Fi that loses most of the stream: a few frames, then nothing for a while.
+// Returns the longest time a frame waited in the queue.
+double longestWait(size_t reserve, int burst, double gapMs) {
+    std::deque<double> arrivals, queue;
+    for (double t = 0; t < 5000; t += 1000.0 / 57)
+        arrivals.push_back(t);
+    for (double t = 5000 + gapMs; t < 60000; t += gapMs + burst * 17.5)
+        for (int i = 0; i < burst; ++i)
+            arrivals.push_back(t + i * 17.5);
+
+    FramePacer pacer;
+    pacer.configure(reserve, reserve + 6, 60, FramePacer::Mode::Steady);
+    double longest = 0;
+    for (double now = 5; now < 60000; now += kRefreshMs) {
+        for (; !arrivals.empty() && arrivals.front() <= now; arrivals.pop_front()) {
+            queue.push_back(arrivals.front());
+            pacer.onArrival(at(arrivals.front()));
+        }
+        const auto decision = pacer.onDraw(queue.size(), at(now));
+        if (!decision.show)
+            continue;
+        queue.erase(queue.begin(), queue.begin() + static_cast<std::ptrdiff_t>(decision.drop));
+        longest = std::max(longest, now - queue.front());
+        queue.pop_front();
+    }
+    return longest;
+}
+
+// A newer frame must not sit in the reserve while the picture is frozen.
+void brokenStream() {
+    for (size_t reserve = 0; reserve < 3; ++reserve)
+        for (const int burst : {1, 2, 3, 6, 12})
+            for (const double gapMs : {400.0, 1500.0}) {
+                const double wait = longestWait(reserve, burst, gapMs);
+                expect(wait <= 200, "reserve " + std::to_string(reserve) + ", " + std::to_string(burst) +
+                                        " frames every " + std::to_string(static_cast<int>(gapMs)) +
+                                        " ms: a frame waited " + std::to_string(static_cast<int>(wait)) + " ms");
+            }
+
+    const auto ten = simulate(2, {10, 3, 0, 60});
+    expect(ten.waitMs <= 120, "10 fps does not wait for the reserve to fill");
+    expect(ten.skips < 1, "and loses no frame");
+}
+
 void steadyDecisions() {
     Playing late(2);
     expect(late.draw(2).show && late.draw(1).show, "a late frame uses the reserve");
@@ -302,6 +346,7 @@ int main() {
     otherModes();
     stalls();
     nearTheEdge();
+    brokenStream();
     steadyDecisions();
     reserveChanges();
     return selene_test::finish();

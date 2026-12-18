@@ -23,6 +23,9 @@ constexpr size_t kRefillDraws = 6;   // low for 0.1 s: repeat once, the reserve 
 // Drop one once the surplus adds up to this. Each refresh adds the square of the
 // extra frames: one extra lasts 1 s, the burst after a Wi-Fi stall goes quickly.
 constexpr size_t kSurplusLimit = 60;
+// The longest the picture stands still while a newer frame is waiting. On a broken
+// stream the reserve and the credit could keep that frame for a second or more.
+constexpr auto kLongestHold = std::chrono::milliseconds(100);
 
 } // namespace
 
@@ -111,6 +114,29 @@ void FramePacer::onOverflow() {
 }
 
 FramePacer::Decision FramePacer::onDraw(size_t queued, TimePoint now) {
+    auto decision = decide(queued, now);
+    if (queued == 0 || decision.startupHold || decision.resync) {
+        m_catchUp = false;
+    } else if (m_mode == Mode::Steady && !decision.show && now - m_lastShow >= kLongestHold) {
+        if (!m_catchUp) {
+            // The gaps made the source look slow, which would hold the next frames too.
+            resetArrivalRate();
+        }
+        m_catchUp = true;
+    }
+    if (m_catchUp && !decision.show) {
+        decision = {};
+        decision.show = true;
+        m_frameCredit = 0.0;
+        resetSteady();
+    }
+    if (decision.show) {
+        m_lastShow = now;
+    }
+    return decision;
+}
+
+FramePacer::Decision FramePacer::decide(size_t queued, TimePoint now) {
     Decision decision;
     measureDraw(now);
 
