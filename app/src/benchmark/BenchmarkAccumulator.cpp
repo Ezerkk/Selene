@@ -45,7 +45,19 @@ BenchmarkAccumulator::BenchmarkAccumulator(int targetFps) : m_targetFps(std::max
 
 void BenchmarkAccumulator::reset() { m_samples.clear(); }
 
-void BenchmarkAccumulator::addSample(const BenchmarkSample& sample) { m_samples.push_back(sample); }
+void BenchmarkAccumulator::addSample(const BenchmarkSample& sample) {
+    if (m_samples.empty() || sample.segmentStart ||
+        sample.totalReceivedFrames != m_samples.back().totalReceivedFrames)
+        m_lastFrameChangeMs = sample.timestampMs;
+    m_samples.push_back(sample);
+
+    // The decoder works out its FPS when a frame arrives, so while the stream is
+    // stopped it keeps showing the last value. A counter at 0 is not known.
+    if (sample.totalReceivedFrames > 0 && sample.timestampMs > m_lastFrameChangeMs + kStoppedAfterMs) {
+        auto& stopped = m_samples.back();
+        stopped.hostFps = stopped.receivedFps = stopped.decodedFps = 0.0f;
+    }
+}
 
 bool BenchmarkAccumulator::empty() const { return m_samples.empty(); }
 

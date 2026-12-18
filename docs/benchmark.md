@@ -34,8 +34,9 @@ teste (`latency_mode`: `stable`, `balanced` ou `low`), o tempo da chegada até o
 (`frame_latency_ms`) e os quadros repetidos (`queue_repeated_frames`).
 
 **Ao comparar com arquivos antigos:** até a v0.3.0, o FPS do PC, o recebido e o decodificado saíam
-cerca de 2 acima do real. `queue_underflows` agora só conta quando a imagem para por 2 quadros ou mais
-(antes, qualquer fila vazia contava), e isso também entra na nota.
+cerca de 2 acima do real. Num stream de 54 a 61 fps, `queue_underflows` agora só conta
+quando a imagem para por 2 quadros ou mais (antes, qualquer fila vazia contava), e isso também entra na
+nota. Com o stream parado por mais de 1 segundo, esses três FPS contam como 0.
 
 ## Como comparar
 

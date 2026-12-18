@@ -1,6 +1,7 @@
 #include "benchmark/BenchmarkAccumulator.hpp"
 #include "test_main.hpp"
 
+#include <algorithm>
 #include <vector>
 
 using namespace selene::benchmark;
@@ -180,6 +181,43 @@ void queueFaultsCountedOnce() {
          "overflow drops are not counted twice");
 }
 
+void stallsLowerTheSourceFps() {
+    // The decoder's FPS only moves when a frame arrives, so it keeps the last
+    // value while the stream is stopped: 60 s at 60 fps with 10 s of nothing.
+    BenchmarkAccumulator acc(60);
+    uint64_t received = 1000;
+    for (int i = 0; i <= 240; ++i) {
+        auto sample = perfectSample(static_cast<uint64_t>(i) * 250);
+        if ((i < 100 || i >= 140) && i % 2 == 0)
+            received += 30; // published twice a second
+        sample.totalReceivedFrames = received;
+        acc.addSample(sample);
+    }
+    const auto s = acc.summarize();
+    near(s.hostFps.mean, 50.0, 1.5, "host FPS counts the time the stream was stopped");
+    near(s.receivedFps.mean, 50.0, 1.5, "and so does the received FPS");
+    near(s.decodedFps.mean, 50.0, 1.5, "and the decoded FPS");
+
+    BenchmarkAccumulator end(60);
+    for (int i = 0; i <= 240; ++i) {
+        auto sample = perfectSample(static_cast<uint64_t>(i) * 250);
+        sample.totalReceivedFrames = 1000 + static_cast<uint64_t>(std::min(i, 200)) * 15;
+        end.addSample(sample);
+    }
+    near(end.summarize().hostFps.mean, 50.0, 1.5, "a stop at the end counts too");
+
+    // Time spent in the menu is not a stall.
+    BenchmarkAccumulator paused(60);
+    auto before = perfectSample(0);
+    before.totalReceivedFrames = 1000;
+    auto after = perfectSample(5000);
+    after.totalReceivedFrames = 1000;
+    after.segmentStart = true;
+    paused.addSample(before);
+    paused.addSample(after);
+    near(paused.summarize().hostFps.mean, 60.0, 1e-9, "a pause does not lower the FPS");
+}
+
 void repeatsAreNotFaults() {
     // A 57 fps source repeats about 180 frames a minute on a 60 Hz screen.
     BenchmarkAccumulator acc(60);
@@ -201,6 +239,7 @@ int main() {
     unknownValuesAreSkipped();
     stability();
     repeatsAreNotFaults();
+    stallsLowerTheSourceFps();
     pausesStartNewSegments();
     implausibleJumpIsAReset();
     lowPercentile();

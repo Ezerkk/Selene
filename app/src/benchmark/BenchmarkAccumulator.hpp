@@ -25,11 +25,15 @@ class BenchmarkAccumulator {
     static uint64_t deltaCounter(uint64_t first, uint64_t last);
     // A step larger than this between two samples is a reset/wrap, not real frames.
     static constexpr uint64_t kMaxCounterStep = 10000;
+    // The counter moves twice a second while frames arrive; still for longer than
+    // this, the stream is stopped.
+    static constexpr uint64_t kStoppedAfterMs = 1000;
     static double calculateStabilityScore(const BenchmarkSummary& summary, int targetFps);
 
   private:
     int m_targetFps;
     std::vector<BenchmarkSample> m_samples;
+    uint64_t m_lastFrameChangeMs = 0; // when the received-frame counter last moved
 };
 
 } // namespace selene::benchmark
