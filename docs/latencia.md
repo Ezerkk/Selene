@@ -23,6 +23,13 @@ Também nas Configurações, e vale na próxima conexão. O padrão é 1392. Se 
 rede**, teste 1200 e depois 1024. Sem perda, deixe no padrão: pacotes menores só aumentam o trabalho da
 rede. Fora da rede local o tamanho é escolhido sozinho.
 
+## Se a imagem travar de repente
+
+Sinal cheio, mas a imagem trava ou nem carrega, e os comandos ainda chegam ao PC? Reinicie o
+Switch: segure o botão de ligar, abra as opções de energia e escolha **Reiniciar** (só suspender não é
+reiniciar). Vimos isso uma vez nos testes, e reiniciar resolveu; a causa ainda não foi encontrada. Antes de mudar ajustes ou comparar
+benchmarks, vale reiniciar.
+
 ## O que fica fora do Selene
 
 - **PC:** o jogo precisa manter o mesmo FPS do stream. Se o PC cai de 60, o Switch repete quadros.

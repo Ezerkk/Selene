@@ -16,7 +16,8 @@ Criado por [Ezerkk](https://github.com/Ezerkk).
 
 > [!NOTE]
 > **Em desenvolvimento.** Já tem o benchmark embutido, o teclado na tela **ABNT2**
-> (compacto e completo) e os filtros de imagem; a próxima etapa são as opções de rede.
+> (compacto e completo), os filtros de imagem e as opções de latência e de rede; a próxima etapa
+> é a integração com o Apollo.
 
 ## Já no Selene
 
@@ -34,7 +35,6 @@ Criado por [Ezerkk](https://github.com/Ezerkk).
 
 - **Integração com o Apollo:** display virtual na resolução do Switch, área de transferência e
   comandos do servidor.
-- **Frame pacing de baixa latência** como opção.
 - **Presets** para portátil, dock no Wi-Fi e dock no cabo, e um guia de configuração em pt-BR.
 
 ## Instalação
@@ -88,8 +88,8 @@ It is **in development**. Already in: its own name and data folder (`sdmc:/switc
 60 s in-stream benchmark with JSON/CSV export, and a Brazilian ABNT2 on-screen keyboard (compact
 and full-size; the host PC must use the Windows "Portuguese (Brazil ABNT2)" keyboard), and image
 options: Smooth / Sharp downscaling for streams larger than the screen (1080p in handheld) and full
-color range. Planned: Wi-Fi network options, Apollo virtual display integration, low-latency frame
-pacing and presets.
+color range, plus latency levels that change while streaming and a packet size option for Wi-Fi with
+packet loss. Planned: Apollo virtual display integration and presets.
 
 Install `Selene.nro` from [Releases](https://github.com/Ezerkk/Selene/releases) to
 `sdmc:/switch/Selene/Selene.nro` and launch hbmenu through Title Redirection.
