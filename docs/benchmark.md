@@ -23,6 +23,11 @@ comparar ajustes (resolução, bitrate, codec, rede 2,4/5 GHz, portátil ou dock
 
 Os arquivos não guardam nome do PC, endereço de rede nem nome do jogo.
 
+Desde a v0.3.0 os arquivos também guardam os **ajustes de imagem** ligados no começo do teste
+(bloco `image` no JSON; colunas `downscale`, `upscaling`, `rcas`, `rcas_strength`, `dithering`,
+`dithering_strength` e `color_range` no fim do CSV). Um `benchmarks.csv` de versão anterior, com
+outras colunas, é renomeado para `benchmarks-schema1.csv` (nada se perde) e um novo começa.
+
 ## Como comparar
 
 - **Google Planilhas:** Arquivo → Importar → envie o `benchmarks.csv`.
@@ -40,6 +45,7 @@ Os arquivos não guardam nome do PC, endereço de rede nem nome do jogo.
 | Recepção, decodificação, desenho (P99) | Tempo de cada etapa nos piores 1% dos momentos | mais baixo |
 | Ping | Ida e volta até o PC | mais baixo e estável |
 | Sinal Wi-Fi | Barras de 0 a 3 (o pior momento) | 3 |
+| Tempo de GPU (`gpu_render_ms`) | Quanto a GPU leva para desenhar cada quadro do vídeo, filtros incluídos | mais baixo; compare com e sem um filtro para ver o custo dele |
 | CPU / GPU / Memória | Clocks no fim do teste (só leitura) | servem para separar testes com e sem overclock |
 
 ## Regras para um teste justo

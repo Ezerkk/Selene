@@ -8,6 +8,17 @@
 
 namespace selene::benchmark {
 
+// Selene: image filters chosen when the run started (schema 2).
+struct ImageSettings {
+    std::string downscale = "bilinear"; // "bilinear", "smooth" or "sharp"
+    bool upscaling = false;
+    bool rcas = false;
+    int rcasStrengthPercent = 0;
+    bool dithering = false;
+    int ditheringStrength = 0;
+    bool colorRangeFull = false;
+};
+
 struct StreamProfile {
     int width = 0;
     int height = 0;
@@ -15,6 +26,7 @@ struct StreamProfile {
     int bitrateKbps = 0;
     int packetSize = 0;
     std::string codec;
+    ImageSettings image; // last, so {w, h, fps, kbps, packet, codec} still initializes
 };
 
 // Everything saved for one benchmark run. Holds no host name, address or game name.

@@ -68,12 +68,19 @@ std::string toJson(const BenchmarkRecord& r) {
     const auto& s = r.summary;
     std::ostringstream out;
     out << "{\n";
-    out << "  \"schema\": 1,\n";
+    out << "  \"schema\": 2,\n";
     out << "  \"captured_at\": " << jsonString(r.capturedAt) << ",\n";
     out << "  \"selene_version\": " << jsonString(r.seleneVersion) << ",\n";
     out << "  \"profile\": {\"width\": " << p.width << ", \"height\": " << p.height << ", \"fps\": " << p.fps
         << ", \"bitrate_kbps\": " << p.bitrateKbps << ", \"packet_size\": " << p.packetSize
         << ", \"codec\": " << jsonString(p.codec) << "},\n";
+    const auto& img = p.image;
+    out << "  \"image\": {\"downscale\": " << jsonString(img.downscale)
+        << ", \"upscaling\": " << (img.upscaling ? "true" : "false") << ", \"rcas\": " << (img.rcas ? "true" : "false")
+        << ", \"rcas_strength\": " << img.rcasStrengthPercent
+        << ", \"dithering\": " << (img.dithering ? "true" : "false")
+        << ", \"dithering_strength\": " << img.ditheringStrength
+        << ", \"color_range\": " << jsonString(img.colorRangeFull ? "full" : "limited") << "},\n";
     out << "  \"device\": {\"operation_mode\": " << jsonString(d.operationMode)
         << ", \"battery_percent\": " << d.batteryPercent << ", \"charging\": " << (d.charging ? "true" : "false")
         << ", \"cpu_mhz\": " << d.cpuMHz << ", \"gpu_mhz\": " << d.gpuMHz << ", \"mem_mhz\": " << d.memMHz
@@ -118,7 +125,7 @@ std::string csvHeader() {
            "host_fps_mean,network_drop_percent,receive_ms_p99,decode_ms_p99,render_ms_p99,"
            "client_processing_ms_p99,rtt_ms_mean,rtt_ms_p95,wifi_signal_min,queue_underflows,"
            "queue_skipped_frames,queue_overflow_drops,queue_pacing_skips,queue_resyncs,stats_overlay,battery_percent,"
-           "charging";
+           "charging,downscale,upscaling,rcas,rcas_strength,dithering,dithering_strength,color_range";
 }
 
 std::string toCsvRow(const BenchmarkRecord& r) {
@@ -126,7 +133,7 @@ std::string toCsvRow(const BenchmarkRecord& r) {
     const auto& d = r.runtime;
     const auto& s = r.summary;
     std::ostringstream out;
-    out << 1 << ',' << csvField(r.capturedAt) << ',' << csvField(r.seleneVersion) << ',' << csvField(d.operationMode) << ','
+    out << 2 << ',' << csvField(r.capturedAt) << ',' << csvField(r.seleneVersion) << ',' << csvField(d.operationMode) << ','
         << p.width << ',' << p.height << ',' << p.fps << ',' << p.bitrateKbps << ',' << csvField(p.codec) << ','
         << p.packetSize << ',' << d.cpuMHz << ',' << d.gpuMHz << ',' << d.memMHz << ','
         << (d.debugViewEnabled ? 1 : 0) << ',' << num(s.durationSeconds, 1) << ',' << num(s.stabilityScore, 1)
@@ -136,7 +143,9 @@ std::string toCsvRow(const BenchmarkRecord& r) {
         << num(s.rttMs.mean, 2) << ',' << num(s.rttMs.p95, 2) << ',' << s.wifiSignalMin << ','
         << s.queueUnderflows << ',' << s.queueSkippedFrames << ',' << s.queueOverflowDrops << ','
         << s.queuePacingSkips << ',' << s.queueResyncs << ',' << csvField(d.statsOverlay) << ',' << d.batteryPercent
-        << ',' << (d.charging ? 1 : 0);
+        << ',' << (d.charging ? 1 : 0) << ',' << csvField(p.image.downscale) << ',' << (p.image.upscaling ? 1 : 0)
+        << ',' << (p.image.rcas ? 1 : 0) << ',' << p.image.rcasStrengthPercent << ',' << (p.image.dithering ? 1 : 0)
+        << ',' << p.image.ditheringStrength << ',' << (p.image.colorRangeFull ? "full" : "limited");
     return out.str();
 }
 

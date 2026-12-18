@@ -520,6 +520,15 @@ bool StreamingView::startBenchmark() {
     profile.bitrateKbps = config.bitrate;
     profile.packetSize = config.packetSize;
     profile.codec = videoFormatName(session->stream_format());
+    // Selene: which image filters were on, so runs can be compared.
+    const auto& settings = Settings::instance();
+    profile.image.downscale = selene::video::downscaleFilterName(settings.downscale_filter());
+    profile.image.upscaling = settings.upscaling();
+    profile.image.rcas = settings.rcas();
+    profile.image.rcasStrengthPercent = static_cast<int>(settings.rcas_strength() * 100.0f + 0.5f);
+    profile.image.dithering = settings.dithering();
+    profile.image.ditheringStrength = static_cast<int>(settings.dithering_strength() + 0.5f);
+    profile.image.colorRangeFull = settings.color_range_full();
     auto& runtime = selene::benchmark::BenchmarkRuntime::instance();
     if (!runtime.start(profile))
         return false;

@@ -19,6 +19,42 @@ std::string fileStem(const std::string& capturedAt) {
     return stem == "selene-" ? "selene-benchmark" : stem;
 }
 
+// Selene: a CSV whose header is not the current one (older schema) is moved
+// aside, so new rows never land under the wrong columns. Returns false when
+// the file cannot be read or moved; nothing is written then.
+bool setAsideOldCsv(const std::filesystem::path& csvPath) {
+    std::error_code error;
+    const bool exists = std::filesystem::exists(csvPath, error);
+    if (error)
+        return false;
+    if (!exists)
+        return true;
+
+    std::string firstLine;
+    {
+        std::ifstream in(csvPath, std::ios::binary);
+        if (!in)
+            return false;
+        std::getline(in, firstLine);
+    }
+    if (!firstLine.empty() && firstLine.back() == '\r')
+        firstLine.pop_back();
+    if (firstLine == csvHeader())
+        return true;
+
+    const auto directory = csvPath.parent_path();
+    std::filesystem::path target = directory / "benchmarks-schema1.csv";
+    for (int n = 2; std::filesystem::exists(target, error); n++) {
+        if (error)
+            return false;
+        target = directory / ("benchmarks-schema1-" + std::to_string(n) + ".csv");
+    }
+    if (error)
+        return false;
+    std::filesystem::rename(csvPath, target, error);
+    return !error;
+}
+
 } // namespace
 
 std::optional<std::filesystem::path> saveBenchmark(const std::filesystem::path& directory,
@@ -42,6 +78,11 @@ std::optional<std::filesystem::path> saveBenchmark(const std::filesystem::path& 
             std::filesystem::remove(jsonPath, error);
             return std::nullopt;
         }
+    }
+
+    if (!setAsideOldCsv(csvPath)) {
+        std::filesystem::remove(jsonPath, error);
+        return std::nullopt;
     }
 
     // If the CSV state cannot be read, do not guess (a wrong guess writes a header mid-file).

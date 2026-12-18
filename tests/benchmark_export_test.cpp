@@ -61,7 +61,7 @@ size_t countJson(const fs::path& dir) {
 
 void json() {
     const auto j = nlohmann::json::parse(toJson(sampleRecord("2026-12-17T21:05:09")));
-    expect(j["schema"] == 1, "schema version is 1");
+    expect(j["schema"] == 2, "schema version is 2");
     expect(j["captured_at"] == "2026-12-17T21:05:09", "capture time");
     expect(j["selene_version"] == "0.0.1", "Selene version");
     expect(j["profile"]["packet_size"] == 1392, "packet size in the profile");
@@ -71,6 +71,17 @@ void json() {
     expect(j["summary"]["rendered_fps"]["mean"].get<double>() > 58.0, "rendered FPS distribution");
     expect(j["summary"]["rendered_fps"].contains("p01"), "distributions carry the low tail");
     expect(j["summary"].contains("rtt_ms") && j["summary"].contains("wifi_signal_min"), "network fields");
+    expect(j["image"]["downscale"] == "bilinear" && j["image"]["color_range"] == "limited",
+           "default image settings");
+
+    auto record = sampleRecord("2026-12-17T21:05:09");
+    record.profile.image = {"smooth", false, true, 20, true, 3, true};
+    const auto img = nlohmann::json::parse(toJson(record))["image"];
+    expect(img["downscale"] == "smooth", "image: downscale filter");
+    expect(img["upscaling"] == false, "image: upscaling");
+    expect(img["rcas"] == true && img["rcas_strength"] == 20, "image: RCAS and strength");
+    expect(img["dithering"] == true && img["dithering_strength"] == 3, "image: dithering and strength");
+    expect(img["color_range"] == "full", "image: color range");
     for (const char* key : {"host", "app", "ip", "mac", "host_name", "app_name"}) {
         expect(!j.contains(key) && !j["profile"].contains(key) && !j["device"].contains(key),
                std::string("no personal field: ") + key);
@@ -82,7 +93,19 @@ void csv() {
     const auto row = toCsvRow(sampleRecord("2026-12-17T21:05:09"));
     expect(csvColumns(header) == csvColumns(row), "header and row have the same number of columns");
     expect(row.find("\"HEVC, 10-bit\"") != std::string::npos, "a value with a comma is quoted");
-    expect(header.rfind("schema,", 0) == 0 && row.rfind("1,", 0) == 0, "CSV starts with the schema version");
+    expect(header.rfind("schema,", 0) == 0 && row.rfind("2,", 0) == 0, "CSV starts with the schema version");
+    const std::string imageColumns = ",downscale,upscaling,rcas,rcas_strength,dithering,dithering_strength,color_range";
+    expect(header.size() > imageColumns.size() &&
+               header.compare(header.size() - imageColumns.size(), imageColumns.size(), imageColumns) == 0,
+           "CSV ends with the image columns");
+    auto record = sampleRecord("2026-12-17T21:05:09");
+    record.profile.image = {"smooth", false, true, 20, true, 3, true};
+    const auto imageRow = toCsvRow(record);
+    const std::string imageValues = ",smooth,0,1,20,1,3,full";
+    expect(imageRow.size() > imageValues.size() &&
+               imageRow.compare(imageRow.size() - imageValues.size(), imageValues.size(), imageValues) == 0,
+           "CSV row ends with the image values");
+    expect(csvColumns(header) == csvColumns(imageRow), "image row has as many columns as the header");
     expect(header.find("rendered_fps_low1") != std::string::npos, "CSV has the FPS low tail");
     expect(header.find("queue_overflow_drops") != std::string::npos, "CSV has overflow drops");
     expect(header.find('\n') == std::string::npos && row.find('\n') == std::string::npos, "one line each");
@@ -107,11 +130,41 @@ void store() {
 
     fs::remove_all(dir);
 }
+
+std::string readFile(const fs::path& file) {
+    std::ifstream in(file, std::ios::binary);
+    return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+}
+
+void oldCsvIsKeptApart() {
+    const fs::path dir = fs::temp_directory_path() / "selene-benchmark-schema-test";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+    const std::string oldCsv = "schema,captured_at,old\r\n1,2026-12-01T10:00:00,x\r\n";
+    std::ofstream(dir / "benchmarks.csv", std::ios::binary) << oldCsv;
+
+    expect(saveBenchmark(dir, sampleRecord("2026-12-17T21:05:09")).has_value(), "save next to an old CSV");
+    expect(readFile(dir / "benchmarks-schema1.csv") == oldCsv, "old CSV kept intact under a new name");
+    expect(readFile(dir / "benchmarks.csv").rfind(csvHeader() + "\r\n", 0) == 0, "new CSV starts with the current header");
+    expect(countLines(dir / "benchmarks.csv") == 2, "new CSV has the header and one row");
+
+    // A second old CSV never overwrites the first one set aside.
+    std::ofstream(dir / "benchmarks.csv", std::ios::binary | std::ios::trunc) << oldCsv;
+    expect(saveBenchmark(dir, sampleRecord("2026-12-17T21:07:30")).has_value(), "save next to another old CSV");
+    expect(fs::exists(dir / "benchmarks-schema1-2.csv"), "second old CSV gets its own name");
+    expect(readFile(dir / "benchmarks-schema1.csv") == oldCsv, "first old CSV untouched");
+
+    // Same header: rows keep appending to the same file.
+    expect(saveBenchmark(dir, sampleRecord("2026-12-17T21:09:30")).has_value(), "save with the current header");
+    expect(countLines(dir / "benchmarks.csv") == 3, "current CSV keeps appending");
+    fs::remove_all(dir);
+}
 } // namespace
 
 int main() {
     json();
     csv();
     store();
+    oldCsvIsKeptApart();
     return selene_test::finish();
 }
