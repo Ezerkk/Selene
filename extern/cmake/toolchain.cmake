@@ -732,5 +732,7 @@ function(gen_dksh romfs_dir)
         execute_process(COMMAND ${NX_UAM_EXE} -s frag -o "${romfs_dir}/upscaling_fsh.dksh" "${CMAKE_CURRENT_SOURCE_DIR}/app/src/streaming/video/deko3d/upscaling_fsh.glsl" TIMEOUT 5)
         execute_process(COMMAND ${NX_UAM_EXE} -s frag -o "${romfs_dir}/rcas_fsh.dksh" "${CMAKE_CURRENT_SOURCE_DIR}/app/src/streaming/video/deko3d/rcas_fsh.glsl" TIMEOUT 5)
         execute_process(COMMAND ${NX_UAM_EXE} -s frag -o "${romfs_dir}/upscaling_pass_fsh.dksh" "${CMAKE_CURRENT_SOURCE_DIR}/app/src/streaming/video/deko3d/upscaling_pass_fsh.glsl" TIMEOUT 5)
+        # Selene: Smooth / Sharp downscaling (one axis per pass).
+        execute_process(COMMAND ${NX_UAM_EXE} -s frag -o "${romfs_dir}/downscale_fsh.dksh" "${CMAKE_CURRENT_SOURCE_DIR}/app/src/streaming/video/deko3d/downscale_fsh.glsl" TIMEOUT 5)
     endif ()
 endfunction()

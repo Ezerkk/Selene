@@ -2,6 +2,7 @@
 
 #pragma once
 #include "IVideoRenderer.hpp"
+#include "DownscaleFilter.hpp"
 #include <deko3d.hpp>
 
 #include <glm/mat4x4.hpp>
@@ -34,6 +35,7 @@ class DKVideoRenderer : public IVideoRenderer {
 #ifdef SUPPORT_UPSCALING
     [[nodiscard]] bool shouldUseDithering() const;
     [[nodiscard]] bool shouldUseRcas() const;
+    [[nodiscard]] bool shouldUseDownscale() const;
     [[nodiscard]] bool ensureUpscalingResources();
     void updateDitheringConstants();
     void updateRcasConstants();
@@ -74,6 +76,7 @@ class DKVideoRenderer : public IVideoRenderer {
     CShader upscalingFragmentShader;
     CShader rcasFragmentShader;
     CShader upscalingPassFragmentShader;
+    CShader downscaleFragmentShader;
   #endif
 
     CMemPool::Handle vertexBuffer;
@@ -82,6 +85,8 @@ class DKVideoRenderer : public IVideoRenderer {
     CMemPool::Handle easuUniformBuffer;
     CMemPool::Handle ditheringUniformBuffer;
     CMemPool::Handle rcasUniformBuffer;
+    CMemPool::Handle downscaleUniformH;
+    CMemPool::Handle downscaleUniformV;
   #endif
 
     dk::ImageLayout lumaMappingLayout;
@@ -120,6 +125,12 @@ class DKVideoRenderer : public IVideoRenderer {
     dk::Image rcasTargetImage;
     dk::ImageDescriptor rcasTargetDesc;
     int rcasTextureId = -1;
+    // Selene: horizontal downscaling result (screen width x frame height).
+    CMemPool::Handle downscaleTempHandle;
+    dk::ImageLayout downscaleTempLayout;
+    dk::Image downscaleTempImage;
+    dk::ImageDescriptor downscaleTempDesc;
+    int downscaleTempTextureId = -1;
     int m_source_target_width = 0;
     int m_source_target_height = 0;
     int m_upscaling_target_width = 0;
@@ -134,6 +145,9 @@ class DKVideoRenderer : public IVideoRenderer {
     bool m_dithering_requested = false;
     bool m_upscaling_requested = false;
     bool m_rcas_requested = false;
+    bool m_downscale_enabled = false;
+    bool m_downscale_requested = false;
+    int m_downscale_filter_requested = 0;
     float m_dithering_strength = 3.0f;
     float m_rcas_strength = 0.2f;
   #endif

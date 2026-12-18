@@ -120,6 +120,15 @@ namespace
     static_assert(sizeof(DitheringConstants) == 16,
                   "DitheringConstants must match std140 layout");
 
+    // Selene: std140 block of downscale_fsh.glsl (ratio, filter, axis).
+    struct DownscaleConstants
+    {
+        float params[4];
+    };
+
+    static_assert(sizeof(DownscaleConstants) == 16,
+                  "DownscaleConstants must match std140 layout");
+
     struct SourceViewport
     {
         float offsetX = 0.0f;
@@ -295,6 +304,8 @@ DKVideoRenderer::~DKVideoRenderer() {
     easuUniformBuffer.destroy();
     ditheringUniformBuffer.destroy();
     rcasUniformBuffer.destroy();
+    downscaleUniformH.destroy();
+    downscaleUniformV.destroy();
 #endif
     releaseImageSlots();
     vertexBuffer.destroy();
@@ -312,6 +323,14 @@ bool DKVideoRenderer::shouldUseUpscaling() const {
 }
 
 #ifdef SUPPORT_UPSCALING
+bool DKVideoRenderer::shouldUseDownscale() const {
+    return downscaleFragmentShader && downscaleUniformH && downscaleUniformV &&
+           downscaleTempTextureId >= 0 &&
+           selene::video::shouldDownscale(Settings::instance().downscale_filter(),
+                                          m_frame_width, m_frame_height,
+                                          m_screen_width, m_screen_height);
+}
+
 bool DKVideoRenderer::shouldUseDithering() const {
     return Settings::instance().dithering() && Settings::instance().dithering_strength() > 0.0f && m_frame_width > 0 &&
            m_frame_height > 0 && m_screen_width > 0 && m_screen_height > 0;
@@ -421,6 +440,11 @@ void DKVideoRenderer::checkAndInitialize(int width, int height, AVFrame* frame) 
         brls::Logger::warning("{}: Failed to load Switch upscaling pass shader",
                               __PRETTY_FUNCTION__);
     }
+    if (!downscaleFragmentShader.load(*pool_code,
+                                      "romfs:/shaders/downscale_fsh.dksh")) {
+        brls::Logger::warning("{}: Failed to load Switch downscale shader, downscaling stays off",
+                              __PRETTY_FUNCTION__);
+    }
 #endif
 
     // Load the vertex buffer
@@ -437,6 +461,10 @@ void DKVideoRenderer::checkAndInitialize(int width, int height, AVFrame* frame) 
         pool_data->allocate(sizeof(DitheringConstants), DK_UNIFORM_BUF_ALIGNMENT);
     rcasUniformBuffer =
         pool_data->allocate(sizeof(RcasConstants), DK_UNIFORM_BUF_ALIGNMENT);
+    downscaleUniformH =
+        pool_data->allocate(sizeof(DownscaleConstants), DK_UNIFORM_BUF_ALIGNMENT);
+    downscaleUniformV =
+        pool_data->allocate(sizeof(DownscaleConstants), DK_UNIFORM_BUF_ALIGNMENT);
 
     EasuConstants easuConstants = {};
     memcpy(easuUniformBuffer.getCpuAddr(), &easuConstants, sizeof(easuConstants));
@@ -461,11 +489,13 @@ void DKVideoRenderer::checkAndInitialize(int width, int height, AVFrame* frame) 
     sourceTextureId = vctx->allocateImageIndex();
     upscalingTextureId = vctx->allocateImageIndex();
     rcasTextureId = vctx->allocateImageIndex();
+    downscaleTempTextureId = vctx->allocateImageIndex();
 #endif
 
     if (lumaTextureId < 0 || chromaTextureId < 0
 #ifdef SUPPORT_UPSCALING
-        || sourceTextureId < 0 || upscalingTextureId < 0 || rcasTextureId < 0
+        || sourceTextureId < 0 || upscalingTextureId < 0 || rcasTextureId < 0 ||
+        downscaleTempTextureId < 0
 #endif
     ) {
         brls::Logger::error("{}: Failed to reserve image descriptor slots",
@@ -526,24 +556,29 @@ bool DKVideoRenderer::ensureUpscalingResources() {
 
     const bool wantRcas = shouldUseRcas() && rcasTextureId >= 0 &&
                           rcasFragmentShader && rcasUniformBuffer;
+    // Selene: downscaling also decodes into the frame-sized source target.
+    const bool wantDownscale = !wantUpscaling && shouldUseDownscale();
+    const bool wantSource = wantUpscaling || wantDownscale;
 
     const bool sourceSizeChanged =
-        wantUpscaling &&
+        wantSource &&
         (m_source_target_width != m_frame_width ||
          m_source_target_height != m_frame_height);
     const bool sizeChanged = m_upscaling_target_width != m_screen_width ||
                              m_upscaling_target_height != m_screen_height;
     const bool upscalingUsageChanged =
-        wantUpscaling != static_cast<bool>(sourceTargetHandle);
+        wantSource != static_cast<bool>(sourceTargetHandle);
+    const bool downscaleUsageChanged =
+        wantDownscale != static_cast<bool>(downscaleTempHandle);
     const bool rcasUsageChanged = wantRcas != static_cast<bool>(rcasTargetHandle);
     if (!sizeChanged && !sourceSizeChanged && !upscalingUsageChanged &&
-        !rcasUsageChanged && upscalingTargetHandle) {
+        !downscaleUsageChanged && !rcasUsageChanged && upscalingTargetHandle) {
         return true;
     }
 
     releaseUpscalingResources();
 
-    if (wantUpscaling) {
+    if (wantSource) {
         dk::ImageLayoutMaker{dev}
             .setType(DkImageType_2D)
             .setFormat(DkImageFormat_RGBA8_Unorm)
@@ -587,6 +622,30 @@ bool DKVideoRenderer::ensureUpscalingResources() {
                                     upscalingTargetHandle.getOffset());
     upscalingTargetDesc.initialize(upscalingTargetImage);
 
+    if (wantDownscale) {
+        dk::ImageLayoutMaker{dev}
+            .setType(DkImageType_2D)
+            .setFormat(DkImageFormat_RGBA8_Unorm)
+            .setDimensions(m_screen_width, m_frame_height, 1)
+            .setFlags(DkImageFlags_UsageRender | DkImageFlags_UsageLoadStore |
+                      DkImageFlags_Usage2DEngine)
+            .initialize(downscaleTempLayout);
+
+        downscaleTempHandle = pool_images->allocate(
+            downscaleTempLayout.getSize(), downscaleTempLayout.getAlignment());
+        if (!downscaleTempHandle) {
+            brls::Logger::error("{}: Failed to allocate downscale target",
+                                __PRETTY_FUNCTION__);
+            releaseUpscalingResources();
+            return false;
+        }
+
+        downscaleTempImage.initialize(downscaleTempLayout,
+                                      downscaleTempHandle.getMemBlock(),
+                                      downscaleTempHandle.getOffset());
+        downscaleTempDesc.initialize(downscaleTempImage);
+    }
+
     if (wantRcas) {
         rcasTargetLayout = upscalingTargetLayout;
         rcasTargetHandle = pool_images->allocate(rcasTargetLayout.getSize(),
@@ -604,9 +663,14 @@ bool DKVideoRenderer::ensureUpscalingResources() {
 
     updateCmdMemRing.begin(updateCmdbuf);
     bool updatedSource = true;
-    if (wantUpscaling && sourceTargetHandle) {
+    if (wantSource && sourceTargetHandle) {
         updatedSource = vctx->updateImageDescriptor(updateCmdbuf, sourceTextureId,
                                                     sourceTargetDesc);
+    }
+    bool updatedDownscale = true;
+    if (wantDownscale && downscaleTempHandle) {
+        updatedDownscale = vctx->updateImageDescriptor(
+            updateCmdbuf, downscaleTempTextureId, downscaleTempDesc);
     }
     const bool updated = vctx->updateImageDescriptor(updateCmdbuf,
                                                      upscalingTextureId,
@@ -616,13 +680,21 @@ bool DKVideoRenderer::ensureUpscalingResources() {
         updatedRcas = vctx->updateImageDescriptor(updateCmdbuf, rcasTextureId,
                                                   rcasTargetDesc);
     }
-    if ((wantUpscaling && updatedSource) || updated || (wantRcas && updatedRcas)) {
+    if ((wantSource && updatedSource) || (wantDownscale && updatedDownscale) ||
+        updated || (wantRcas && updatedRcas)) {
         vctx->invalidateImageDescriptors(updateCmdbuf);
     }
     queue.submitCommands(updateCmdMemRing.end(updateCmdbuf));
 
-    if (wantUpscaling && sourceTargetHandle && !updatedSource) {
+    if (wantSource && sourceTargetHandle && !updatedSource) {
         brls::Logger::error("{}: Failed to bind FSR input descriptor",
+                            __PRETTY_FUNCTION__);
+        releaseUpscalingResources();
+        return false;
+    }
+
+    if (wantDownscale && downscaleTempHandle && !updatedDownscale) {
+        brls::Logger::error("{}: Failed to bind downscale descriptor",
                             __PRETTY_FUNCTION__);
         releaseUpscalingResources();
         return false;
@@ -643,8 +715,8 @@ bool DKVideoRenderer::ensureUpscalingResources() {
         rcasTargetLayout = dk::ImageLayout{};
         rcasTargetDesc = dk::ImageDescriptor{};
     }
-    m_source_target_width = wantUpscaling ? m_frame_width : 0;
-    m_source_target_height = wantUpscaling ? m_frame_height : 0;
+    m_source_target_width = wantSource ? m_frame_width : 0;
+    m_source_target_height = wantSource ? m_frame_height : 0;
     m_upscaling_target_width = m_screen_width;
     m_upscaling_target_height = m_screen_height;
     return true;
@@ -663,15 +735,21 @@ void DKVideoRenderer::releaseUpscalingResources() {
     rcasTargetImage = dk::Image{};
     rcasTargetLayout = dk::ImageLayout{};
     rcasTargetDesc = dk::ImageDescriptor{};
+    downscaleTempHandle.destroy();
+    downscaleTempImage = dk::Image{};
+    downscaleTempLayout = dk::ImageLayout{};
+    downscaleTempDesc = dk::ImageDescriptor{};
     m_source_target_width = 0;
     m_source_target_height = 0;
     m_upscaling_target_width = 0;
     m_upscaling_target_height = 0;
     m_rcas_enabled = false;
+    m_downscale_enabled = false;
 }
 
 bool DKVideoRenderer::submitUpscalingPresentPass() {
-    if ((!m_dithering_enabled && !m_upscaling_enabled && !m_rcas_enabled) ||
+    if ((!m_dithering_enabled && !m_upscaling_enabled && !m_rcas_enabled &&
+         !m_downscale_enabled) ||
         upscalingTextureId < 0 ||
         !upscalingTargetHandle || !upscalingPassFragmentShader) {
         return false;
@@ -779,19 +857,39 @@ void DKVideoRenderer::recordStaticCommands(AVFrame* frame) {
     const bool requestedUpscaling = shouldUseUpscaling();
 #ifdef SUPPORT_UPSCALING
     const bool requestedRcas = shouldUseRcas();
+    const bool requestedDownscale = !requestedUpscaling && shouldUseDownscale();
 #else
     const bool requestedRcas = false;
+    const bool requestedDownscale = false;
 #endif
     bool useDithering = requestedDithering;
     bool useUpscaling = requestedUpscaling;
     bool useRcas = requestedRcas;
+    bool useDownscale = requestedDownscale;
 #ifdef SUPPORT_UPSCALING
-    if ((useDithering || useUpscaling || useRcas) && !ensureUpscalingResources()) {
+    if ((useDithering || useUpscaling || useRcas || useDownscale) &&
+        !ensureUpscalingResources()) {
         brls::Logger::warning("{}: Falling back to direct presentation path",
                               __PRETTY_FUNCTION__);
         useDithering = false;
         useUpscaling = false;
         useRcas = false;
+        useDownscale = false;
+    }
+    useDownscale = useDownscale && sourceTargetHandle && downscaleTempHandle &&
+                   upscalingTargetHandle && sourceTextureId >= 0 &&
+                   downscaleTempTextureId >= 0;
+    if (useDownscale) {
+        const float filter = static_cast<float>(
+            static_cast<int>(Settings::instance().downscale_filter()));
+        DownscaleConstants horizontal = {
+            {static_cast<float>(m_frame_width) / static_cast<float>(m_screen_width),
+             filter, 0.0f, 0.0f}};
+        DownscaleConstants vertical = {
+            {static_cast<float>(m_frame_height) / static_cast<float>(m_screen_height),
+             filter, 1.0f, 0.0f}};
+        memcpy(downscaleUniformH.getCpuAddr(), &horizontal, sizeof(horizontal));
+        memcpy(downscaleUniformV.getCpuAddr(), &vertical, sizeof(vertical));
     }
 #endif
 
@@ -908,6 +1006,32 @@ void DKVideoRenderer::recordStaticCommands(AVFrame* frame) {
                                  easuUniformBuffer.getGpuAddr(),
                                  easuUniformBuffer.getSize());
         cmdbuf.draw(DkPrimitive_Quads, QuadVertexData.size(), 1, 0, 0);
+    } else if (useDownscale) {
+        // Selene: decode at the stream size, then shrink it to the screen in
+        // two separable passes (horizontal into downscaleTemp, then vertical).
+        bindRenderTarget(sourceTargetImage, m_source_target_width,
+                         m_source_target_height);
+        drawDecodePass(sourceTransformState);
+        cmdbuf.barrier(DkBarrier_Fragments, DkInvalidateFlags_Image);
+
+        bindRenderTarget(downscaleTempImage, m_screen_width, m_frame_height);
+        bindFullscreenState(downscaleFragmentShader);
+        cmdbuf.bindTextures(DkStage_Fragment, 0,
+                            dkMakeTextureHandle(sourceTextureId, 0));
+        cmdbuf.bindUniformBuffer(DkStage_Fragment, 0,
+                                 downscaleUniformH.getGpuAddr(),
+                                 downscaleUniformH.getSize());
+        cmdbuf.draw(DkPrimitive_Quads, QuadVertexData.size(), 1, 0, 0);
+        cmdbuf.barrier(DkBarrier_Fragments, DkInvalidateFlags_Image);
+
+        bindRenderTarget(upscalingTargetImage, m_upscaling_target_width,
+                         m_upscaling_target_height);
+        cmdbuf.bindTextures(DkStage_Fragment, 0,
+                            dkMakeTextureHandle(downscaleTempTextureId, 0));
+        cmdbuf.bindUniformBuffer(DkStage_Fragment, 0,
+                                 downscaleUniformV.getGpuAddr(),
+                                 downscaleUniformV.getSize());
+        cmdbuf.draw(DkPrimitive_Quads, QuadVertexData.size(), 1, 0, 0);
     } else if (useDithering || useRcas) {
         bindRenderTarget(upscalingTargetImage, m_upscaling_target_width,
                          m_upscaling_target_height);
@@ -916,7 +1040,7 @@ void DKVideoRenderer::recordStaticCommands(AVFrame* frame) {
         drawDecodePass(displayTransformState);
     }
 
-    if (useUpscaling || useDithering || useRcas) {
+    if (useUpscaling || useDithering || useRcas || useDownscale) {
         // The post-process pass is submitted right after this list with no
         // fence in between. DkBarrier_Tiles only orders same-tile reads (like a
         // Vulkan subpass); RCAS and the filtered present pass sample across
@@ -939,6 +1063,10 @@ void DKVideoRenderer::recordStaticCommands(AVFrame* frame) {
 #ifdef SUPPORT_UPSCALING
     m_rcas_enabled = useRcas && rcasTargetHandle && rcasFragmentShader &&
                      rcasUniformBuffer;
+    m_downscale_enabled = useDownscale;
+    m_downscale_requested = requestedDownscale;
+    m_downscale_filter_requested =
+        static_cast<int>(Settings::instance().downscale_filter());
 #endif
 }
 
@@ -971,9 +1099,27 @@ void DKVideoRenderer::updateRenderState(int width, int height, AVFrame* frame) {
     const bool ditheringChanged = m_dithering_requested != requestedDithering;
     const bool upscalingChanged = m_upscaling_requested != requestedUpscaling;
     const bool rcasChanged = m_rcas_requested != requestedRcas;
+#ifdef SUPPORT_UPSCALING
+    // Selene: switching Smooth <-> Sharp in the in-game options also has to
+    // re-record the passes, not only turning downscaling on or off.
+    const selene::video::DownscaleFilter downscaleFilter =
+        Settings::instance().downscale_filter();
+    const bool requestedDownscale =
+        !requestedUpscaling && downscaleFragmentShader && downscaleUniformH &&
+        downscaleUniformV && downscaleTempTextureId >= 0 &&
+        selene::video::shouldDownscale(downscaleFilter, frame->width,
+                                       frame->height, width, height);
+    const bool downscaleChanged =
+        m_downscale_requested != requestedDownscale ||
+        (requestedDownscale &&
+         m_downscale_filter_requested != static_cast<int>(downscaleFilter));
+#else
+    const bool downscaleChanged = false;
+#endif
 
     if (!frameSizeChanged && !screenSizeChanged && !colorChanged &&
-        !ditheringChanged && !upscalingChanged && !rcasChanged) {
+        !ditheringChanged && !upscalingChanged && !rcasChanged &&
+        !downscaleChanged) {
         return;
     }
 
@@ -1115,6 +1261,11 @@ void DKVideoRenderer::releaseImageSlots() {
         vctx->freeImageIndex(rcasTextureId);
         rcasTextureId = -1;
     }
+
+    if (downscaleTempTextureId >= 0) {
+        vctx->freeImageIndex(downscaleTempTextureId);
+        downscaleTempTextureId = -1;
+    }
 #endif
 }
 
@@ -1139,7 +1290,8 @@ void DKVideoRenderer::draw(NVGcontext* vg, int width, int height, AVFrame* frame
 
     if (cmdlist != 0) {
 #ifdef SUPPORT_UPSCALING
-        if (m_dithering_enabled || m_upscaling_enabled || m_rcas_enabled) {
+        if (m_dithering_enabled || m_upscaling_enabled || m_rcas_enabled ||
+            m_downscale_enabled) {
             const auto postProcessStart = PostProcessClock::now();
             const auto upscalingStageStart = PostProcessClock::now();
             // Same queue, so the post-process pass runs after this list; the
