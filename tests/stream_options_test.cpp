@@ -1,4 +1,5 @@
 #include "streaming/LatencyMode.hpp"
+#include "streaming/PacketSize.hpp"
 #include "test_main.hpp"
 
 #include <string>
@@ -29,9 +30,21 @@ void latencyModes() {
            "names for the benchmark files");
 }
 
+void packetSizes() {
+    for (int size : {1392, 1200, 1024})
+        expect(validPacketSize(size) == size, "an offered packet size is kept");
+    for (int size : {0, -1, 1391, 5000})
+        expect(validPacketSize(size) == 1392, "any other packet size is the default");
+    expect(kPacketSizes.front() == 1392, "the default comes first");
+    for (int size : kPacketSizes)
+        expect(size % 16 == 0, "moonlight-common-c keeps multiples of 16");
+    expect(packetSizeIndex(1200) == 1 && packetSizeIndex(5000) == 0, "selector position of a saved size");
+}
+
 } // namespace
 
 int main() {
     latencyModes();
+    packetSizes();
     return selene_test::finish();
 }

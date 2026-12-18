@@ -37,6 +37,7 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::Slider, slider, "slider");
     BRLS_BIND(brls::SelectorCell, audioBackend, "audio_backend");
     BRLS_BIND(brls::SelectorCell, latencyMode, "latency_mode");
+    BRLS_BIND(brls::SelectorCell, packetSize, "packet_size");
     BRLS_BIND(brls::BooleanCell, optimal, "optimal");
     BRLS_BIND(brls::BooleanCell, pcAudio, "pcAudio");
     BRLS_BIND(brls::BooleanCell, swapUi, "swap_ui");

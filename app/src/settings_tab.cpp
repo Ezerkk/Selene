@@ -478,6 +478,15 @@ SettingsTab::SettingsTab() {
         });
 #endif
 
+    packetSize->init(
+        "selene/network/packet_size"_i18n,
+        {"selene/network/packet_size_default"_i18n, std::to_string(selene::streaming::kPacketSizes[1]),
+         std::to_string(selene::streaming::kPacketSizes[2])},
+        selene::streaming::packetSizeIndex(Settings::instance().packet_size()), [](int selected) {
+            if (selected >= 0 && selected < static_cast<int>(selene::streaming::kPacketSizes.size()))
+                Settings::instance().set_packet_size(selene::streaming::kPacketSizes[static_cast<size_t>(selected)]);
+        });
+
     optimal->init("settings/usops"_i18n, Settings::instance().sops(),
                   [](bool value) { Settings::instance().set_sops(value); });
 

@@ -282,7 +282,10 @@
             "latency": "Latency",
             "latency_stable": "Stable",
             "latency_balanced": "Balanced",
-            "latency_low": "Low"
+            "latency_low": "Low",
+            "packet_size": "Packet size",
+            "packet_size_default": "1392 (default)",
+            "hint": "Lower latency responds faster but may stutter if the Wi-Fi fluctuates. A smaller packet only helps on Wi-Fi with packet loss and applies on the next connection."
         },
         "image": {
             "downscale": "Downscaling",

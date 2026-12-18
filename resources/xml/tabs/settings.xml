@@ -101,6 +101,18 @@
             <brls:SelectorCell
                 id="latency_mode"/>
 
+            <brls:SelectorCell
+                id="packet_size"/>
+
+            <brls:Label
+                text="@i18n/selene/network/hint"
+                fontSize="18"
+                textColor="@theme/brls/header/subtitle"
+                marginTop="8"
+                marginBottom="8"
+                marginLeft="16"
+                marginRight="16"/>
+
             <brls:BooleanCell
                 id="optimal"/>
             

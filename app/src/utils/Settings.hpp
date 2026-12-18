@@ -2,6 +2,7 @@
 
 #include "Singleton.hpp"
 #include "DownscaleFilter.hpp"
+#include "PacketSize.hpp"
 #include <borealis.hpp>
 #include <map>
 #include <cstdio>
@@ -250,6 +251,10 @@ class Settings : public Singleton<Settings> {
     void set_frames_queue_size(int frames_queue_size) { m_frames_queue_size = frames_queue_size; }
     [[nodiscard]] int frames_queue_size() const { return m_frames_queue_size; }
 
+    // Selene: video packet size for the next connection.
+    void set_packet_size(int packet_size) { m_packet_size = selene::streaming::validPacketSize(packet_size); }
+    [[nodiscard]] int packet_size() const { return m_packet_size; }
+
     void set_sops(bool sops) { m_sops = sops; }
     [[nodiscard]] bool sops() const { return m_sops; }
 
@@ -395,6 +400,7 @@ class Settings : public Singleton<Settings> {
     bool m_click_by_tap = false;
     int m_decoder_threads = 4;
     int m_frames_queue_size = 3;
+    int m_packet_size = selene::streaming::kPacketSizes.front();
     bool m_sops = false;
     bool m_play_audio = false;
     bool m_write_log = false;

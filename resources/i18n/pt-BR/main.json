@@ -282,7 +282,10 @@
             "latency": "Latência",
             "latency_stable": "Estável",
             "latency_balanced": "Equilibrada",
-            "latency_low": "Baixa"
+            "latency_low": "Baixa",
+            "packet_size": "Tamanho do pacote",
+            "packet_size_default": "1392 (padrão)",
+            "hint": "Latência menor responde mais rápido, mas pode travar se o Wi-Fi oscilar. Pacote menor só ajuda em Wi-Fi com perda e vale na próxima conexão."
         },
         "image": {
             "downscale": "Redução de imagem",
