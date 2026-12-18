@@ -39,3 +39,7 @@ selene_add_test(abnt2_keymap_test
 selene_add_test(host_key_sync_test
     tests/host_key_sync_test.cpp
     app/src/keyboards/host_key_sync.cpp)
+
+selene_add_test(downscale_filter_test
+    tests/downscale_filter_test.cpp
+    app/src/streaming/video/DownscaleFilter.cpp)
