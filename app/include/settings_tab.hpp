@@ -25,6 +25,8 @@ class SettingsTab : public brls::Box {
     BRLS_BIND(brls::BooleanCell, upscaling, "upscaling");
     BRLS_BIND(brls::SelectorCell, upscalingMode, "upscaling_mode");
     BRLS_BIND(BooleanSliderCell, rcas, "rcas");
+    BRLS_BIND(brls::SelectorCell, downscaleFilter, "downscale_filter");
+    BRLS_BIND(brls::SelectorCell, colorRange, "color_range");
     BRLS_BIND(brls::SelectorCell, fps, "fps");
     BRLS_BIND(brls::SelectorCell, codec, "codec");
     BRLS_BIND(brls::BooleanCell, requestHdr, "request_hdr");

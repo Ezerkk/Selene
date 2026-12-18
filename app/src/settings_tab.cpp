@@ -176,6 +176,7 @@ SettingsTab::SettingsTab() {
         upscaling->removeFromSuperView(true);
         upscalingMode->removeFromSuperView(true);
         rcas->removeFromSuperView(true);
+        downscaleFilter->removeFromSuperView(true);
     } else {
         auto updateDitheringControls = [this](bool enabled) {
             updateStrengthControl(dithering, enabled,
@@ -232,6 +233,14 @@ SettingsTab::SettingsTab() {
         });
         rcas->setProgress(rcasStrength);
         updateRcasControls(Settings::instance().rcas());
+
+        downscaleFilter->init(
+            "selene/image/downscale"_i18n,
+            {"selene/image/downscale_bilinear"_i18n, "selene/image/downscale_smooth"_i18n,
+             "selene/image/downscale_sharp"_i18n},
+            static_cast<int>(Settings::instance().downscale_filter()), [](int value) {
+                Settings::instance().set_downscale_filter(selene::video::downscaleFilterFromInt(value));
+            });
     }
 #else
     imageAdjustmentsHeader->removeFromSuperView(true);
@@ -239,7 +248,15 @@ SettingsTab::SettingsTab() {
     upscaling->removeFromSuperView(true);
     upscalingMode->removeFromSuperView(true);
     rcas->removeFromSuperView(true);
+    downscaleFilter->removeFromSuperView(true);
 #endif
+
+    // Selene: full range colour is negotiated at connect time, so it lives
+    // here and not in the in-game options.
+    colorRange->init("selene/image/color_range"_i18n,
+                     {"selene/image/color_range_limited"_i18n, "selene/image/color_range_full"_i18n},
+                     Settings::instance().color_range_full() ? 1 : 0,
+                     [](int value) { Settings::instance().set_color_range_full(value == 1); });
 
     auto updateNativeResolutionScaleVisibility = [this]() {
         resolutionScale->setVisibility(

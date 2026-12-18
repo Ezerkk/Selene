@@ -121,6 +121,9 @@
                 id="rcas"/>
 
             <brls:SelectorCell
+                id="downscale_filter"/>
+
+            <brls:SelectorCell
                 id="power_profile"/>
             
             <brls:Header

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Singleton.hpp"
+#include "DownscaleFilter.hpp"
 #include <borealis.hpp>
 #include <map>
 #include <cstdio>
@@ -318,6 +319,14 @@ class Settings : public Singleton<Settings> {
     void set_keyboard_fingers(int fingers) { m_keyboard_fingers = fingers; }
     [[nodiscard]] int get_keyboard_fingers() const { return m_keyboard_fingers; }
 
+    // Selene: filter used when the stream is larger than the screen.
+    [[nodiscard]] selene::video::DownscaleFilter downscale_filter() const { return m_downscale_filter; }
+    void set_downscale_filter(selene::video::DownscaleFilter filter) { m_downscale_filter = filter; }
+
+    // Selene: ask the host for full range (0-255) colour on the next connection.
+    [[nodiscard]] bool color_range_full() const { return m_color_range_full; }
+    void set_color_range_full(bool full) { m_color_range_full = full; }
+
     // Selene: vibrate on each on-screen keyboard tap.
     void set_keyboard_rumble(bool enabled) { m_keyboard_rumble = enabled; }
     [[nodiscard]] bool keyboard_rumble() const { return m_keyboard_rumble; }
@@ -405,6 +414,8 @@ class Settings : public Singleton<Settings> {
     int m_keyboard_fingers = 3;
     int m_keyboard_locale = -1;
     bool m_keyboard_rumble = true;
+    selene::video::DownscaleFilter m_downscale_filter = selene::video::DownscaleFilter::Bilinear;
+    bool m_color_range_full = false;
     bool m_volume_amplification = false;
     int m_mouse_speed_multiplier               = 34;
     int m_mouse_scroll_multiplier              = 100;

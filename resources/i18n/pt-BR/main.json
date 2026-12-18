@@ -277,6 +277,16 @@
             "layout": "Layout do teclado",
             "layout_hint": "Com o layout ABNT2, o Windows do PC precisa usar o teclado Português (Brasil ABNT2).",
             "rumble": "Vibrar ao digitar"
+        },
+        "image": {
+            "downscale": "Redução de imagem",
+            "downscale_bilinear": "Bilinear",
+            "downscale_smooth": "Suave",
+            "downscale_sharp": "Nítida",
+            "color_range": "Faixa de cor",
+            "color_range_limited": "Limitada",
+            "color_range_full": "Completa",
+            "hint": "Redução de imagem só age quando o stream é maior que a tela (ex.: 1080p no portátil). Faixa de cor vale na próxima conexão."
         }
     },
     "title": "Moonlight"

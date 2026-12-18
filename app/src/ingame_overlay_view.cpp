@@ -290,6 +290,7 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
         upscalingButton->removeFromSuperView(true);
         upscalingModeButton->removeFromSuperView(true);
         rcasButton->removeFromSuperView(true);
+        downscaleFilterButton->removeFromSuperView(true);
     } else {
         auto updateDitheringControls = [this](bool enabled) {
             updateStrengthControl(ditheringButton, enabled,
@@ -350,6 +351,15 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
         });
         rcasButton->setProgress(rcasStrength);
         updateRcasControls(Settings::instance().rcas());
+
+        // Selene: read by the renderer on every frame, so it applies at once.
+        downscaleFilterButton->init(
+            "selene/image/downscale"_i18n,
+            {"selene/image/downscale_bilinear"_i18n, "selene/image/downscale_smooth"_i18n,
+             "selene/image/downscale_sharp"_i18n},
+            static_cast<int>(Settings::instance().downscale_filter()), [](int value) {
+                Settings::instance().set_downscale_filter(selene::video::downscaleFilterFromInt(value));
+            });
     }
 #else
     imageAdjustmentsHeader->removeFromSuperView(true);
@@ -357,6 +367,7 @@ OptionsTab::OptionsTab(StreamingView* streamView) : streamView(streamView) {
     upscalingButton->removeFromSuperView(true);
     upscalingModeButton->removeFromSuperView(true);
     rcasButton->removeFromSuperView(true);
+    downscaleFilterButton->removeFromSuperView(true);
 #endif
 }
 

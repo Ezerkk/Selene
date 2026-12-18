@@ -75,6 +75,21 @@
 
             <BooleanSliderCell
                 id="rcas"/>
+
+            <brls:SelectorCell
+                id="downscale_filter"/>
+
+            <brls:SelectorCell
+                id="color_range"/>
+
+            <brls:Label
+                text="@i18n/selene/image/hint"
+                fontSize="18"
+                textColor="@theme/brls/header/subtitle"
+                marginTop="8"
+                marginBottom="8"
+                marginLeft="16"
+                marginRight="16"/>
             
             <brls:Header
                 title="@i18n/settings/stream_settings"

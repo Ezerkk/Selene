@@ -71,6 +71,7 @@ class OptionsTab : public brls::Box {
     BRLS_BIND(brls::Header, imageAdjustmentsHeader, "image_adjustments_header");
     BRLS_BIND(BooleanSliderCell, ditheringButton, "dithering");
     BRLS_BIND(BooleanSliderCell, rcasButton, "rcas");
+    BRLS_BIND(brls::SelectorCell, downscaleFilterButton, "downscale_filter");
     BRLS_BIND(brls::SelectorCell, debugButton, "debug");
     BRLS_BIND(brls::SelectorCell, powerProfileButton, "power_profile");
     BRLS_BIND(brls::BooleanCell, upscalingButton, "upscaling");

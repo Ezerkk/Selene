@@ -371,6 +371,17 @@ void Settings::load() {
                 }
             }
 
+            if (json_t* downscale_filter = json_object_get(settings, "downscale_filter")) {
+                if (json_typeof(downscale_filter) == JSON_INTEGER) {
+                    m_downscale_filter = selene::video::downscaleFilterFromInt(
+                        static_cast<int>(json_integer_value(downscale_filter)));
+                }
+            }
+
+            if (json_t* color_range_full = json_object_get(settings, "color_range_full")) {
+                m_color_range_full = json_typeof(color_range_full) == JSON_TRUE;
+            }
+
             if (json_t* click_by_tap = json_object_get(settings, "click_by_tap")) {
                 m_click_by_tap = json_typeof(click_by_tap) == JSON_TRUE;
             }
@@ -721,6 +732,8 @@ void Settings::save()
             json_object_set_new(settings, "dithering_strength", json_integer(m_dithering_strength));
             json_object_set_new(settings, "enable_rcas", m_enable_rcas ? json_true() : json_false());
             json_object_set_new(settings, "rcas_strength", json_integer(m_rcas_strength));
+            json_object_set_new(settings, "downscale_filter", json_integer(static_cast<int>(m_downscale_filter)));
+            json_object_set_new(settings, "color_range_full", m_color_range_full ? json_true() : json_false());
             json_object_set_new(settings, "click_by_tap", m_click_by_tap ? json_true() : json_false());
             json_object_set_new(settings, "use_hw_decoding", m_use_hw_decoding ? json_true() : json_false());
             json_object_set_new(settings, "sops", m_sops ? json_true() : json_false());

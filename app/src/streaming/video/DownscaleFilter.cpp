@@ -1,4 +1,4 @@
-#include "streaming/video/DownscaleFilter.hpp"
+#include "DownscaleFilter.hpp"
 
 #include <algorithm>
 #include <cmath>

@@ -216,6 +216,8 @@ file(GLOB MAIN_SRC CONFIGURE_DEPENDS
     app/src/streaming/switch/*.cpp
     app/src/views/*.cpp
     app/src/utils/*.cpp)
+# Selene: plain C++ image filter math, used by Settings and the deko3d renderer.
+list(APPEND MAIN_SRC app/src/streaming/video/DownscaleFilter.cpp)
 
 if (MOONLIGHT_APPLE_MOBILE_USE_MULTI_SDK)
     list(APPEND APP_PLATFORM_INCLUDE "${MOONLIGHT_APPLE_MOBILE_VCPKG_INCLUDE_DIR}")
