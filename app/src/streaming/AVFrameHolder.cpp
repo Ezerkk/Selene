@@ -12,11 +12,6 @@
 namespace {
 
 constexpr size_t kBurstHeadroomFrames = 5;
-constexpr auto kArrivalRateWindow = std::chrono::milliseconds(250);
-constexpr auto kArrivalRateResetGap = std::chrono::milliseconds(500);
-constexpr double kArrivalRateSmoothing = 0.35;
-constexpr double kOccupancyCorrectionPerFrame = 0.01;
-constexpr double kMaximumOccupancyCorrection = 0.08;
 
 void freeFrameQueue(std::queue<AVFrame*>& frames) {
     for (; !frames.empty(); frames.pop()) {
@@ -70,7 +65,7 @@ bool AVFrameQueue::push(AVFrame* item) {
     }
 
     queue.push(queuedFrame);
-    recordArrivalLocked(std::chrono::steady_clock::now());
+    pacer.onArrival(std::chrono::steady_clock::now());
     pushesSincePop++;
     maxPushBurstStat = std::max(maxPushBurstStat, pushesSincePop);
 
@@ -83,8 +78,7 @@ bool AVFrameQueue::push(AVFrame* item) {
             framesDroppedStat++;
             overflowDropStat++;
         }
-        resetArrivalRateEstimatorLocked();
-        playoutResyncNeeded = true;
+        pacer.onOverflow();
     }
 
     return true;
@@ -106,136 +100,37 @@ AVFrame* AVFrameQueue::pop(bool* consumed) {
 
     const auto now = std::chrono::steady_clock::now();
     updateFrameCounterLocked(now);
-    if (!drawClockStarted) {
-        lastDraw = now;
-        drawClockStarted = true;
-    } else {
-        const auto drawInterval =
-            std::chrono::duration_cast<std::chrono::nanoseconds>(now - lastDraw);
-        lastDraw = now;
 
-        // App suspension and debugger pauses must not turn into a large burst
-        // of overdue video frames when drawing resumes.
-        if (drawInterval <= std::chrono::nanoseconds::zero() ||
-            drawInterval > std::chrono::milliseconds(250)) {
-            averageDrawInterval = std::chrono::nanoseconds::zero();
-            frameCredit = 0.0;
-            playoutResyncNeeded = true;
-        } else if (averageDrawInterval == std::chrono::nanoseconds::zero()) {
-            averageDrawInterval = drawInterval;
-        } else {
-            averageDrawInterval =
-                (averageDrawInterval * 15 + drawInterval) / 16;
-        }
-    }
-
-    if (startupBuffering && queue.size() <= targetBufferedFrames) {
-        if (bufferFrame) {
-            fakeFrameUsedStat++;
-            rebufferHoldStat++;
-        }
-        return bufferFrame;
-    }
-
-    if (startupBuffering) {
-        // Establish a small jitter reserve once at startup. Rebuilding the
-        // whole reserve after every ordinary miss batches a variable-rate
-        // source into visible freeze-and-catch-up cycles.
-        startupBuffering = false;
-        frameCredit = 0.0;
-        playoutResyncNeeded = true;
-    }
-
-    size_t dueFrames = 0;
-    const bool backlogResync = limit > 0 && queue.size() >= limit;
-    if ((playoutResyncNeeded || backlogResync) && !queue.empty()) {
-        // Resume immediately after a real miss. If latency has reached the
-        // hard limit, discard the stale backlog once instead of repeatedly
-        // overflowing the oldest frame while playback remains frozen.
-        trimToPlayoutWindowLocked();
-        if (backlogResync) {
-            resetArrivalRateEstimatorLocked();
-        }
-        playoutResyncNeeded = false;
-        frameCredit = 0.0;
+    const auto decision = pacer.onDraw(queue.size(), now);
+    if (decision.resync) {
         playoutResyncStat++;
-        dueFrames = 1;
-    }
-#ifdef __SWITCH2__
-    else if (transferOwnership) {
-        // Native Vulkan/VRR presents on arrivals. A second local-clock gate
-        // would delay an already-ready frame until another decoder wakeup.
-        dueFrames = 1;
-    }
-#endif
-    else if (arrivalRateSamples == 0 ||
-               adaptiveFrameInterval <= std::chrono::nanoseconds::zero() ||
-               averageDrawInterval <= std::chrono::nanoseconds::zero()) {
-        // During the short measurement warm-up, consume only above the jitter
-        // reserve. This follows arrivals without assuming configured FPS is
-        // the FPS the host is actually producing.
-        dueFrames = queue.size() > targetBufferedFrames ? 1 : 0;
-    } else if (adaptiveFrameInterval > std::chrono::nanoseconds::zero() &&
-               averageDrawInterval > std::chrono::nanoseconds::zero()) {
-        const double baseFramesPerDraw =
-            static_cast<double>(averageDrawInterval.count()) /
-            static_cast<double>(adaptiveFrameInterval.count());
-        const double desiredDepth =
-            static_cast<double>(targetBufferedFrames + 1);
-        const double depthError =
-            static_cast<double>(queue.size()) - desiredDepth;
-        const double occupancyCorrection = std::clamp(
-            depthError * kOccupancyCorrectionPerFrame,
-            -kMaximumOccupancyCorrection, kMaximumOccupancyCorrection);
-        const double framesPerDraw =
-            std::max(0.0, baseFramesPerDraw + occupancyCorrection);
-
-        if (baseFramesPerDraw >= 0.98 && baseFramesPerDraw <= 1.02 &&
-            depthError == 0.0) {
-            frameCredit = 0.0;
-            dueFrames = 1;
-        } else {
-            frameCredit += framesPerDraw;
-            const size_t wholeFrames = static_cast<size_t>(frameCredit);
-            frameCredit -= static_cast<double>(wholeFrames);
-            dueFrames = std::min(wholeFrames, limit);
-        }
     }
 
-    if (dueFrames == 0) {
-        scheduledHoldStat++;
-        return bufferFrame;
-    }
-
-    if (queue.empty()) {
-        if (bufferFrame) {
+    if (!decision.show) {
+        if (decision.scheduledHold) {
+            scheduledHoldStat++;
+        } else if (bufferFrame) {
             fakeFrameUsedStat++;
-            emptyQueueStat++;
+            if (decision.startupHold) {
+                rebufferHoldStat++;
+            } else {
+                emptyQueueStat++;
+            }
         }
-        frameCredit = 0.0;
-        playoutResyncNeeded = true;
-        // The measured cadence may now be too high because the host FPS fell.
-        // Relearn it from fresh arrivals while occupancy pacing protects the
-        // jitter reserve, rather than causing repeated underflow/resume cycles.
-        resetArrivalRateEstimatorLocked();
         return bufferFrame;
     }
 
-    const size_t consumeCount = std::min(queue.size(), dueFrames);
+    for (size_t i = 0; i < decision.drop; i++) {
+        AVFrame* droppedFrame = queue.front();
+        queue.pop();
+        recycleFrame(freeQueue, droppedFrame);
+        framesDroppedStat++;
+        pacingSkipStat++;
+    }
 
     recycleFrame(freeQueue, bufferFrame);
-    for (size_t i = 0; i < consumeCount; i++) {
-        AVFrame* item = queue.front();
-        queue.pop();
-
-        if (i + 1 < consumeCount) {
-            recycleFrame(freeQueue, item);
-            framesDroppedStat++;
-            pacingSkipStat++;
-        } else {
-            bufferFrame = item;
-        }
-    }
+    bufferFrame = queue.front();
+    queue.pop();
 
     if (consumed) {
         *consumed = true;
@@ -268,17 +163,12 @@ void AVFrameQueue::configure(
         configuredDepth > 1 ? std::min<size_t>(configuredDepth - 1, 2) : 0;
     targetBufferedFrames  = std::min(targetBufferedFrames, limit - 1);
     transferOwnership = transferOwnershipEnabled;
-    streamFps = configuredStreamFps;
-    adaptiveFrameInterval = std::chrono::nanoseconds::zero();
-    drawClockStarted = false;
-    averageDrawInterval = std::chrono::nanoseconds::zero();
-    arrivalClockStarted = false;
-    arrivalWindowFrames = 0;
-    arrivalRateSamples = 0;
-    estimatedSourceFps = 0.0;
-    frameCredit = 0.0;
-    startupBuffering = true;
-    playoutResyncNeeded = true;
+#ifdef __SWITCH2__
+    const bool presentOnArrival = transferOwnership;
+#else
+    const bool presentOnArrival = false;
+#endif
+    pacer.configure(targetBufferedFrames, limit, configuredStreamFps, presentOnArrival);
 }
 
 size_t AVFrameQueue::size() const {
@@ -348,7 +238,7 @@ size_t AVFrameQueue::getPlayoutResyncStat() const {
 
 double AVFrameQueue::getEstimatedSourceFps() const {
     std::lock_guard<std::mutex> lock(m_mutex);
-    return estimatedSourceFps;
+    return pacer.estimatedSourceFps();
 }
 
 AVFrame* AVFrameQueue::acquireFrameLocked() {
@@ -370,7 +260,7 @@ bool AVFrameQueue::pushTransferredLocked(AVFrame* item) {
     }
 
     queue.push(item);
-    recordArrivalLocked(std::chrono::steady_clock::now());
+    pacer.onArrival(std::chrono::steady_clock::now());
     pushesSincePop++;
     maxPushBurstStat = std::max(maxPushBurstStat, pushesSincePop);
 
@@ -383,84 +273,10 @@ bool AVFrameQueue::pushTransferredLocked(AVFrame* item) {
             framesDroppedStat++;
             overflowDropStat++;
         }
-        resetArrivalRateEstimatorLocked();
-        playoutResyncNeeded = true;
+        pacer.onOverflow();
     }
 
     return true;
-}
-
-void AVFrameQueue::recordArrivalLocked(
-    std::chrono::steady_clock::time_point now) {
-    if (!arrivalClockStarted) {
-        arrivalClockStarted = true;
-        arrivalWindowStart = now;
-        lastArrival = now;
-        arrivalWindowFrames = 1;
-        return;
-    }
-
-    if (now - lastArrival > kArrivalRateResetGap) {
-        // Do not interpret a network pause or app suspension as a permanent
-        // low source rate. Start a fresh window when frames resume.
-        arrivalWindowStart = now;
-        lastArrival = now;
-        arrivalWindowFrames = 1;
-        return;
-    }
-
-    lastArrival = now;
-    arrivalWindowFrames++;
-    const auto elapsed = now - arrivalWindowStart;
-    if (elapsed < kArrivalRateWindow) {
-        return;
-    }
-
-    if (arrivalWindowFrames > 1) {
-        const double elapsedSeconds =
-            std::chrono::duration<double>(elapsed).count();
-        double sampleFps =
-            static_cast<double>(arrivalWindowFrames - 1) / elapsedSeconds;
-        const double maximumFps =
-            streamFps > 0 ? static_cast<double>(streamFps) : 240.0;
-        sampleFps = std::clamp(sampleFps, 1.0, maximumFps);
-
-        if (arrivalRateSamples == 0) {
-            estimatedSourceFps = sampleFps;
-        } else {
-            // The quarter-second sample ignores short decoder bursts. The EMA
-            // follows sustained FPS changes without making network jitter a
-            // new presentation cadence every window.
-            estimatedSourceFps =
-                estimatedSourceFps * (1.0 - kArrivalRateSmoothing) +
-                sampleFps * kArrivalRateSmoothing;
-        }
-        arrivalRateSamples++;
-        adaptiveFrameInterval = std::chrono::nanoseconds(
-            static_cast<int64_t>(1000000000.0 / estimatedSourceFps));
-    }
-
-    arrivalWindowStart = now;
-    arrivalWindowFrames = 1;
-}
-
-void AVFrameQueue::resetArrivalRateEstimatorLocked() {
-    arrivalClockStarted = false;
-    arrivalWindowFrames = 0;
-    arrivalRateSamples = 0;
-    estimatedSourceFps = 0.0;
-    adaptiveFrameInterval = std::chrono::nanoseconds::zero();
-}
-
-void AVFrameQueue::trimToPlayoutWindowLocked() {
-    const size_t keepFrames = targetBufferedFrames + 1;
-    while (queue.size() > keepFrames) {
-        AVFrame* droppedFrame = queue.front();
-        queue.pop();
-        recycleFrame(freeQueue, droppedFrame);
-        framesDroppedStat++;
-        pacingSkipStat++;
-    }
 }
 
 void AVFrameQueue::recordArrival(int64_t pts, std::chrono::steady_clock::time_point arrival) {
@@ -532,16 +348,7 @@ void AVFrameQueue::cleanup() {
     maxPushBurstStat = 0;
     localClockPacedFrameStat = 0;
     playoutResyncStat = 0;
-    drawClockStarted = false;
-    averageDrawInterval = std::chrono::nanoseconds::zero();
-    arrivalClockStarted = false;
-    arrivalWindowFrames = 0;
-    arrivalRateSamples = 0;
-    estimatedSourceFps = 0.0;
-    adaptiveFrameInterval = std::chrono::nanoseconds::zero();
-    frameCredit = 0.0;
-    startupBuffering = true;
-    playoutResyncNeeded = true;
+    pacer.reset();
 
     if (bufferFrame) {
         av_frame_free(&bufferFrame);

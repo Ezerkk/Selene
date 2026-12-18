@@ -1,5 +1,6 @@
 #pragma once
 
+#include "FramePacer.hpp"
 #include "Singleton.hpp"
 #include <array>
 #include <chrono>
@@ -56,9 +57,6 @@ private:
     friend class AVFrameHolder;
     AVFrame* acquireFrameLocked();
     bool pushTransferredLocked(AVFrame* item);
-    void recordArrivalLocked(std::chrono::steady_clock::time_point now);
-    void resetArrivalRateEstimatorLocked();
-    void trimToPlayoutWindowLocked();
     void updateFrameCounterLocked(std::chrono::steady_clock::time_point now);
     void countPresentedLocked(const AVFrame* frame, std::chrono::steady_clock::time_point now);
 
@@ -80,20 +78,7 @@ private:
     AVFrame* bufferFrame = nullptr;
     bool transferOwnership = false;
     size_t targetBufferedFrames = 0;
-    int streamFps = 0;
-    std::chrono::nanoseconds adaptiveFrameInterval{0};
-    std::chrono::steady_clock::time_point lastDraw{};
-    std::chrono::nanoseconds averageDrawInterval{0};
-    std::chrono::steady_clock::time_point arrivalWindowStart{};
-    std::chrono::steady_clock::time_point lastArrival{};
-    size_t arrivalWindowFrames = 0;
-    size_t arrivalRateSamples = 0;
-    double estimatedSourceFps = 0.0;
-    double frameCredit = 0.0;
-    bool drawClockStarted = false;
-    bool arrivalClockStarted = false;
-    bool startupBuffering = true;
-    bool playoutResyncNeeded = true;
+    selene::streaming::FramePacer pacer; // Selene: when to show, repeat or drop
     mutable std::mutex m_mutex;
     size_t fakeFrameUsedStat = 0;
     size_t framesDroppedStat = 0;

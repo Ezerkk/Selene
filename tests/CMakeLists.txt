@@ -49,3 +49,7 @@ selene_add_test(color_range_test
 
 selene_add_test(gpu_timing_test
     tests/gpu_timing_test.cpp)
+
+selene_add_test(frame_pacer_test
+    tests/frame_pacer_test.cpp
+    app/src/streaming/FramePacer.cpp)

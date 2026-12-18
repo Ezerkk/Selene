@@ -1,0 +1,169 @@
+#include "streaming/FramePacer.hpp"
+#include "test_main.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <deque>
+#include <string>
+#include <vector>
+
+using selene::streaming::FramePacer;
+using selene_test::expect;
+using selene_test::near;
+
+namespace {
+
+FramePacer::TimePoint at(double ms) {
+    return FramePacer::TimePoint{} + std::chrono::hours(1) +
+           std::chrono::nanoseconds(static_cast<int64_t>(ms * 1e6));
+}
+
+constexpr double kRefreshMs = 1000.0 / 60.0;
+
+// Own generator: the same numbers with every compiler.
+struct Random {
+    uint64_t state;
+    double uniform() {
+        state ^= state << 13;
+        state ^= state >> 7;
+        state ^= state << 17;
+        return static_cast<double>(state >> 11) / 9007199254740992.0;
+    }
+    double gauss(double sigma) {
+        return sigma * std::sqrt(-2.0 * std::log(1.0 - uniform())) * std::cos(6.283185307179586 * uniform());
+    }
+};
+
+struct Network {
+    double sourceFps;
+    double jitterMs;
+    double spikeChance; // a frame 15-60 ms late
+};
+
+// Per minute, except waitMs (average time from arrival to draw).
+struct Result {
+    double skips = 0;
+    double repeats = 0;
+    double freezes = 0; // the same frame for two or more extra refreshes
+    double waitMs = 0;
+};
+
+// Plays a stream on a 60 Hz screen, with the queue rules of AVFrameQueue.
+Result simulate(size_t reserve, const Network& net) {
+    constexpr double minutes = 10;
+    constexpr double endMs = minutes * 60000;
+    Random random{0x9E3779B97F4A7C15ull};
+    std::vector<double> arrivals;
+    for (double t = 0; t < endMs; t += 1000.0 / net.sourceFps) {
+        double late = std::fabs(random.gauss(net.jitterMs));
+        if (random.uniform() < net.spikeChance)
+            late += 15 + 45 * random.uniform();
+        arrivals.push_back(arrivals.empty() ? t + late : std::max(arrivals.back(), t + late));
+    }
+
+    const size_t capacity = reserve + 6;
+    FramePacer pacer;
+    pacer.configure(reserve, capacity, static_cast<int>(std::lround(net.sourceFps)), false);
+    std::deque<double> queue;
+    size_t next = 0, shown = 0, skips = 0, repeats = 0, freezes = 0, sameFrame = 0;
+    double wait = 0;
+    for (double now = 5; now < endMs; now += kRefreshMs) {
+        for (; next < arrivals.size() && arrivals[next] <= now; ++next) {
+            queue.push_back(arrivals[next]);
+            pacer.onArrival(at(arrivals[next]));
+            if (queue.size() > capacity) {
+                for (; queue.size() > reserve + 1; ++skips)
+                    queue.pop_front();
+                pacer.onOverflow();
+            }
+        }
+        const auto decision = pacer.onDraw(queue.size(), at(now));
+        if (!decision.show) {
+            if (shown > 0) {
+                ++repeats;
+                freezes += ++sameFrame == 2;
+            }
+            continue;
+        }
+        for (size_t i = 0; i < decision.drop; ++i, ++skips)
+            queue.pop_front();
+        wait += now - queue.front();
+        queue.pop_front();
+        ++shown;
+        sameFrame = 0;
+    }
+    return {skips / minutes, repeats / minutes, freezes / minutes, wait / static_cast<double>(shown)};
+}
+
+// A pacer that has been playing a clean 60 fps stream for two seconds.
+struct Playing {
+    FramePacer pacer;
+    double now = 0;
+    explicit Playing(size_t reserve) {
+        pacer.configure(reserve, reserve + 6, 60, false);
+        for (int i = 0; i < 120; ++i) {
+            pacer.onArrival(at(now));
+            draw(reserve + 1);
+        }
+    }
+    FramePacer::Decision draw(size_t queued) {
+        now += kRefreshMs;
+        return pacer.onDraw(queued, at(now));
+    }
+};
+
+void startup() {
+    FramePacer pacer;
+    pacer.configure(2, 8, 60, false);
+    const auto waiting = pacer.onDraw(2, at(0));
+    expect(!waiting.show && waiting.startupHold, "reserve 2: two frames are not enough to start");
+    const auto started = pacer.onDraw(3, at(kRefreshMs));
+    expect(started.show && started.drop == 0 && started.resync, "starts once there is one over the reserve");
+
+    FramePacer low;
+    low.configure(0, 6, 60, false);
+    expect(!low.onDraw(0, at(0)).show, "reserve 0: nothing to show yet");
+    expect(low.onDraw(1, at(kRefreshMs)).show, "reserve 0: shows the first frame at once");
+}
+
+void recovery() {
+    Playing pause(2);
+    pause.now += 600; // app suspended
+    const auto resumed = pause.draw(7);
+    expect(resumed.show && resumed.drop == 4 && resumed.resync, "after a pause it jumps to the newest frames");
+
+    Playing full(2);
+    const auto backlog = full.draw(8);
+    expect(backlog.show && backlog.drop == 5 && backlog.resync, "a full queue is cut to the reserve");
+
+    Playing overflow(2);
+    overflow.pacer.onOverflow();
+    expect(overflow.draw(3).resync, "an overflow resyncs on the next draw");
+
+    Playing ended(2);
+    ended.pacer.reset();
+    expect(ended.draw(2).startupHold, "a new stream fills the reserve again");
+    near(ended.pacer.estimatedSourceFps(), 0.0, 0.0, "and measures the source again");
+}
+
+void slowStreams() {
+    const auto thirty = simulate(2, {30, 4, 0});
+    expect(thirty.skips < 1, "30 fps never skips");
+    near(thirty.repeats, 1800, 5, "30 fps shows each frame twice");
+    near(thirty.waitMs, 96.7, 2, "30 fps keeps the wait it always had");
+}
+
+void steadyStreams() {
+    expect(simulate(2, {59.8, 3, 0}).skips > 20, "the XITRIX control skips at 59.8 fps");
+}
+
+} // namespace
+
+int main() {
+    startup();
+    recovery();
+    slowStreams();
+    steadyStreams();
+    return selene_test::finish();
+}
