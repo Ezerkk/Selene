@@ -16,8 +16,8 @@ Criado por [Ezerkk](https://github.com/Ezerkk).
 
 > [!NOTE]
 > **Em desenvolvimento.** Já tem o benchmark embutido, o teclado na tela **ABNT2**
-> (compacto e completo), os filtros de imagem e as opções de latência e de rede; a próxima etapa
-> é a integração com o Apollo.
+> (compacto e completo), os filtros de imagem e as opções de latência e de rede. O foco agora
+> é corrigir bugs.
 
 ## Já no Selene
 
@@ -30,12 +30,6 @@ Criado por [Ezerkk](https://github.com/Ezerkk).
   portátil, e **faixa de cor completa**. Veja [docs/imagem.md](docs/imagem.md).
 - **Latência** em três níveis, com troca no meio do jogo, menos quadros pulados e **tamanho do pacote**
   configurável para Wi-Fi com perda. Veja [docs/latencia.md](docs/latencia.md).
-
-## O que vem por aí
-
-- **Integração com o Apollo:** display virtual na resolução do Switch, área de transferência e
-  comandos do servidor.
-- **Presets** para portátil, dock no Wi-Fi e dock no cabo, e um guia de configuração em pt-BR.
 
 ## Instalação
 
@@ -89,7 +83,7 @@ It is **in development**. Already in: its own name and data folder (`sdmc:/switc
 and full-size; the host PC must use the Windows "Portuguese (Brazil ABNT2)" keyboard), and image
 options: Smooth / Sharp downscaling for streams larger than the screen (1080p in handheld) and full
 color range, plus latency levels that change while streaming and a packet size option for Wi-Fi with
-packet loss. Planned: Apollo virtual display integration and presets.
+packet loss. The current focus is fixing bugs.
 
 Install `Selene.nro` from [Releases](https://github.com/Ezerkk/Selene/releases) to
 `sdmc:/switch/Selene/Selene.nro` and launch hbmenu through Title Redirection.
