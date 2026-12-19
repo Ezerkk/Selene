@@ -1337,7 +1337,7 @@ void blendBadgePixel(std::vector<u8>& canvas, size_t canvas_offset, const std::v
 }
 
 void overlayMoonlightBadge(std::vector<u8>& rgba, int width, int height) {
-    auto badge_bytes = readFileBytes("romfs:/img/moonlight_96.png");
+    auto badge_bytes = readFileBytes("romfs:/img/selene_96.png");
     if (badge_bytes.empty()) {
         return;
     }
@@ -1420,7 +1420,7 @@ std::vector<u8> resolveForwarderIcon(const Host& host, const App& app,
         return normalizeForwarderIcon(icon, add_moonlight_logo);
     }
 
-    icon = readFileBytes("romfs:/forwarder/control/icon_AmericanEnglish.dat");
+    icon = readFileBytes("romfs:/img/selene_icon.jpg");
     if (!icon.empty()) {
         return normalizeForwarderIcon(icon, add_moonlight_logo);
     }

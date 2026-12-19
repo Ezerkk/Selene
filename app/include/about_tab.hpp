@@ -19,6 +19,6 @@ class AboutTab : public brls::Box {
     BRLS_BIND(brls::Header, versionLabel, "version_label");
     BRLS_BIND(brls::Label, basedOnLabel, "based_on_label");
     BRLS_BIND(LinkCell, github, "github");
-    BRLS_BIND(LinkCell, patreon, "patreon");
+    BRLS_BIND(LinkCell, support, "support");
     BRLS_BIND(LinkCell, gbatemp, "gbatemp");
 };

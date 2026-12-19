@@ -9,9 +9,46 @@
 
 using namespace brls;
 
-void openWebpage(std::string url) {
-    Application::getPlatform()->openBrowser(std::move(url));
+#ifdef SELENE_BUILD
+// The console browser runs inside a call that only returns when it closes, on
+// the thread that draws the UI, so a browser that hangs freezes the whole app.
+// A QR code opens the link on the phone instead.
+static void openLink(const std::string& url, const std::string& qrImage) {
+    Style style = Application::getStyle();
+
+    auto* hint = new Label();
+    hint->setText("selene/link_scan"_i18n);
+    hint->setFontSize(style["brls/dialog/fontSize"]);
+    hint->setHorizontalAlign(HorizontalAlign::CENTER);
+    hint->setMarginBottom(20);
+
+    auto* code = new Image();
+    code->setSize(Size(330, 330));
+    code->setScalingType(ImageScalingType::FIT);
+    code->setImageFromRes(qrImage);
+
+    auto* address = new Label();
+    address->setText(url);
+    address->setFontSize(16);
+    address->setHorizontalAlign(HorizontalAlign::CENTER);
+    address->setMarginTop(16);
+
+    auto* box = new Box(Axis::COLUMN);
+    box->setAlignItems(AlignItems::CENTER);
+    box->setPadding(28);
+    box->addView(hint);
+    box->addView(code);
+    box->addView(address);
+
+    auto* dialog = new Dialog(box);
+    dialog->addButton("common/close"_i18n, [] {});
+    dialog->open();
 }
+#else
+static void openLink(const std::string& url, const std::string&) {
+    Application::getPlatform()->openBrowser(url);
+}
+#endif
 
 AboutTab::AboutTab() {
     this->inflateFromXMLRes("xml/tabs/about.xml");
@@ -41,17 +78,23 @@ AboutTab::AboutTab() {
     github->subtitle->setText(githubLink);
     github->image->setImageFromRes("img/links/github" + themePart + ".png");
     github->registerClickAction([githubLink](View* view) {
-        openWebpage(githubLink);
+        openLink(githubLink, "img/links/qr_github.png");
         return true;
     });
 
-    std::string patreonLink = "https://www.patreon.com/xitrix";
-    patreon->addGestureRecognizer(new TapGestureRecognizer(patreon));
-    patreon->title->setText("about/link_patreon"_i18n);
-    patreon->subtitle->setText(patreonLink);
-    patreon->image->setImageFromRes("img/links/patreon.png");
-    patreon->registerClickAction([patreonLink](View* view) {
-        openWebpage(patreonLink);
+#ifdef SELENE_BUILD
+    std::string supportLink = "https://livepix.gg/ezerkk";
+    support->title->setText("selene/link_livepix"_i18n);
+    support->image->setImageFromRes("img/links/livepix.png");
+#else
+    std::string supportLink = "https://www.patreon.com/xitrix";
+    support->title->setText("about/link_patreon"_i18n);
+    support->image->setImageFromRes("img/links/patreon.png");
+#endif
+    support->addGestureRecognizer(new TapGestureRecognizer(support));
+    support->subtitle->setText(supportLink);
+    support->registerClickAction([supportLink](View* view) {
+        openLink(supportLink, "img/links/qr_livepix.png");
         return true;
     });
 
@@ -63,7 +106,7 @@ AboutTab::AboutTab() {
     gbatemp->subtitle->setText(gbatempLink);
     gbatemp->image->setImageFromRes("img/links/gbatemp.png");
     gbatemp->registerClickAction([gbatempLink](View* view) {
-        openWebpage(gbatempLink);
+        openLink(gbatempLink, "img/links/qr_gbatemp.png");
         return true;
     });
 }

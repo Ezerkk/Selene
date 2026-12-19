@@ -138,7 +138,7 @@
                 id="github"/>
 
             <LinkCell 
-                id="patreon"/>
+                id="support"/>
 
             <LinkCell 
                 id="gbatemp"/>

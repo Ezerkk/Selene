@@ -228,6 +228,8 @@
         "version": "Selene v{} by Ezerkk",
         "based_on": "Based on Moonlight-Switch by XITRIX — code {}",
         "link_github": "Selene on GitHub",
+        "link_livepix": "Support Selene on LivePix",
+        "link_scan": "Point your phone camera at the code",
         "credits": "Credits",
         "credits_1": "XITRIX and contributors — Moonlight-Switch",
         "credits_2": "Moonlight — Cameron Gutman, Diego Waxemberg, Aaron Neyer, Andrew Hennessy",

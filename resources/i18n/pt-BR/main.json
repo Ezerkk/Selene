@@ -54,7 +54,7 @@
     },
     "common": {
         "cancel": "Cancelar",
-        "close": "Close",
+        "close": "Fechar",
         "confirm": "Confirmar",
         "edit": "Editar",
         "remove": "Remover"
@@ -228,6 +228,8 @@
         "version": "Selene v{} por Ezerkk",
         "based_on": "Baseado no Moonlight-Switch de XITRIX — código {}",
         "link_github": "Selene no GitHub",
+        "link_livepix": "Apoie o Selene no LivePix",
+        "link_scan": "Aponte a câmera do celular para o código",
         "credits": "Créditos",
         "credits_1": "XITRIX e contribuidores — Moonlight-Switch",
         "credits_2": "Moonlight — Cameron Gutman, Diego Waxemberg, Aaron Neyer, Andrew Hennessy",
