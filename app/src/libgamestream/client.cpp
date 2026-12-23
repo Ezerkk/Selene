@@ -22,6 +22,7 @@
 #include "CryptoManager.hpp"
 #include "errors.h"
 #include "http.h"
+#include "RequestGate.hpp"
 #include <Limelight.h>
 #include <borealis/core/logger.hpp>
 #include <errno.h>
@@ -29,6 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <sstream>
+#include <utility>
 
 #define CHANNEL_COUNT_STEREO 2
 #define CHANNEL_COUNT_51_SURROUND 6
@@ -200,15 +202,13 @@ static int load_server_status(PSERVER_DATA server) {
     return ret;
 }
 
-static std::string _gs_error = "";
+static selene::net::ErrorText _gs_error;
 
-void gs_set_error(std::string error) { _gs_error = error; }
+void gs_set_error(std::string error) { _gs_error.set(std::move(error)); }
 
 std::string gs_error() {
-    if (_gs_error.empty()) {
-        return "Unknown error...";
-    }
-    return _gs_error;
+    std::string error = _gs_error.get();
+    return error.empty() ? "Unknown error..." : error;
 }
 
 int gs_unpair(PSERVER_DATA server) {
@@ -613,7 +613,7 @@ int gs_quit_app(PSERVER_DATA server) {
     snprintf(url, sizeof(url), "https://%s:%u/cancel?uniqueid=%s",
              server->serverInfo.address, server->httpsPort, unique_id.c_str());
     if ((ret = http_request(url, &data, HTTPRequestTimeoutMedium, nullptr,
-                            server->pinnedKey)) != GS_OK)
+                            server->pinnedKey, true)) != GS_OK)
         goto exit;
 
     if ((ret = xml_status(data) != GS_OK)) {

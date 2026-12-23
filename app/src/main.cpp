@@ -38,7 +38,9 @@ unsigned int sceLibcHeapSize             = 24 * 1024 * 1024;
 #include "views/boolean_slider_cell.hpp"
 
 #include "DiscoverManager.hpp"
+#include "GameStreamClient.hpp"
 #include "MoonlightSession.hpp"
+#include "http.h"
 #include "SwitchMoonlightSessionDecoderAndRenderProvider.hpp"
 
 
@@ -198,6 +200,13 @@ int main(int argc, char* argv[]) {
 
     brls::Application::enableDebuggingView(Settings::instance().write_log());
     brls::Application::setSwapInputKeys(Settings::instance().swap_ui_keys());
+
+    // Selene: closing waits for the network workers. Stop their requests first,
+    // or the last screen stays frozen until every one of them times out.
+    brls::Application::getExitEvent()->subscribe([] {
+        http_close();
+        GameStreamClient::instance().stop();
+    });
 
     // Run the app. The Vita development loop waits for this marker so a
     // successful launch means at least one complete Borealis frame rendered.

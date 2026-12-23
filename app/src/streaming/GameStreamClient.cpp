@@ -1,6 +1,7 @@
 #include "GameStreamClient.hpp"
 #include "Settings.hpp"
 #include "WakeOnLanManager.hpp"
+#include "http.h"
 #include <borealis.hpp>
 #include <algorithm>
 #include <atomic>
@@ -566,6 +567,10 @@ void GameStreamClient::wake_up_host(const Host& host,
                 });
                 return;
             }
+
+            // Selene: closing the app waits for this loop, so don't keep polling.
+            if (http_closing())
+                return;
 
             if (attempt + 1 < WAKE_POLL_ATTEMPTS) {
                 std::this_thread::sleep_for(WAKE_POLL_INTERVAL);

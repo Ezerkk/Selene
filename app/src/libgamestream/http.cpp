@@ -18,6 +18,7 @@
  */
 
 #include "http.h"
+#include "RequestGate.hpp"
 #include "CryptoManager.hpp"
 #include "client.h"
 #include "errors.h"
@@ -25,10 +26,12 @@
 
 #include <curl/curl.h>
 #include <cstring>
+#include <mutex>
 
 static bool curlGlobalInit = false;
 static std::string certificateFilePath;
 static std::string keyFilePath;
+static selene::net::RequestGate requestGate;
 
 CURL* makeCurl();
 void freeCurl(CURL* curl);
@@ -53,13 +56,25 @@ static size_t _write_curl(void* contents, size_t size, size_t nmemb,
     return realsize;
 }
 
+struct RequestAbort {
+    const std::atomic_bool* cancelled;
+    bool finishBeforeExit;
+};
+
 static int _cancel_curl(void* clientp, curl_off_t, curl_off_t, curl_off_t,
                         curl_off_t) {
-    auto* cancelled = (const std::atomic_bool*)clientp;
-    return cancelled->load() ? 1 : 0;
+    auto* request = (const RequestAbort*)clientp;
+    return requestGate.shouldAbort(request->cancelled, request->finishBeforeExit) ? 1 : 0;
 }
 
+void http_close() { requestGate.close(); }
+
+bool http_closing() { return requestGate.closing(); }
+
 int http_init(const std::string& key_directory) {
+    // Selene: several workers can get here together on the first requests.
+    static std::mutex initMutex;
+    std::lock_guard<std::mutex> lock(initMutex);
     if (!curlGlobalInit) {
 #if LIBCURL_VERSION_NUM >= 0x075600
 #ifdef USE_OPENSSL_CRYPTO
@@ -108,7 +123,13 @@ void freeCurl(CURL* curl) {
 
 int http_request(const std::string& url, Data* data,
                  HTTPRequestTimeout timeout, const std::atomic_bool* cancelled,
-                 const std::string& pinned_key) {
+                 const std::string& pinned_key, bool finish_before_exit) {
+    const RequestAbort abort{cancelled, finish_before_exit};
+    if (requestGate.shouldAbort(cancelled, finish_before_exit)) {
+        gs_set_error("Cancelled");
+        return GS_CANCELLED;
+    }
+
     brls::Logger::info("Curl: Request:\n{}", url.c_str());
 
     auto* http_data = (HTTP_DATA*)malloc(sizeof(HTTP_DATA));
@@ -122,11 +143,9 @@ int http_request(const std::string& url, Data* data,
     curl_easy_setopt(curl, CURLOPT_URL, url.c_str());
     curl_easy_setopt(curl, CURLOPT_TIMEOUT, timeout);
 
-    if (cancelled) {
-        curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, _cancel_curl);
-        curl_easy_setopt(curl, CURLOPT_XFERINFODATA, (void*)cancelled);
-        curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
-    }
+    curl_easy_setopt(curl, CURLOPT_XFERINFOFUNCTION, _cancel_curl);
+    curl_easy_setopt(curl, CURLOPT_XFERINFODATA, (void*)&abort);
+    curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
 
     if (!pinned_key.empty() &&
         curl_easy_setopt(curl, CURLOPT_PINNEDPUBLICKEY, pinned_key.c_str()) !=

@@ -59,3 +59,6 @@ selene_add_test(stream_options_test
 
 selene_add_test(stats_window_test
     tests/stats_window_test.cpp)
+
+selene_add_test(request_gate_test
+    tests/request_gate_test.cpp)

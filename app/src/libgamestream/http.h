@@ -33,5 +33,11 @@ enum HTTPRequestTimeout : long {
 int http_init(const std::string& key_directory);
 int http_request(const std::string& url, Data* data, HTTPRequestTimeout timeout,
                  const std::atomic_bool* cancelled = nullptr,
-                 const std::string& pinned_key = "");
+                 const std::string& pinned_key = "",
+                 bool finish_before_exit = false);
+
+// Selene: the app is closing. Running requests stop and new ones fail at once,
+// except those sent with finish_before_exit.
+void http_close();
+bool http_closing();
 
