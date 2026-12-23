@@ -505,6 +505,11 @@ std::string StreamingView::buildCompactStatsText() {
         text += fmt::format(" (requested {}p{} {})", requested.height,
                             requested.fps, videoFormatName(requestedCodec));
     }
+
+    // Selene: average over the last stats window; zero until the first one closes.
+    const float decodeTime = session->session_stats()->video_decode_stats.current_decoding_time;
+    if (decodeTime > 0.0f)
+        text += fmt::format(" | average decode {:.1f} ms", decodeTime);
     return text;
 }
 
