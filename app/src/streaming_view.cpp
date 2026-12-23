@@ -391,18 +391,19 @@ void StreamingView::draw(NVGcontext* vg, float x, float y, float width,
     handleMouseInputCombo();
 
     if (session->connection_status_is_poor()) {
+        const auto badConnection = "\uE140 " + "selene/stats/bad_connection"_i18n;
         nvgFontSize(vg, 20);
         nvgTextAlign(vg, NVG_ALIGN_LEFT | NVG_ALIGN_MIDDLE);
 
         nvgFontBlur(vg, 3);
         nvgFillColor(vg, nvgRGBA(0, 0, 0, 255));
         nvgFontFaceId(vg, Application::getFont(FONT_REGULAR));
-        nvgText(vg, 50, height - 28, "\uE140 Bad connection...", nullptr);
+        nvgText(vg, 50, height - 28, badConnection.c_str(), nullptr);
 
         nvgFontBlur(vg, 0);
         nvgFillColor(vg, nvgRGBA(255, 255, 255, 255));
         nvgFontFaceId(vg, Application::getFont(FONT_REGULAR));
-        nvgText(vg, 50, height - 28, "\uE140 Bad connection...", nullptr);
+        nvgText(vg, 50, height - 28, badConnection.c_str(), nullptr);
     }
 
     if (session->use_hdr() != m_use_hdr) {
@@ -502,14 +503,14 @@ std::string StreamingView::buildCompactStatsText() {
     if (session->stream_height() != requested.height ||
         session->stream_fps() != requested.fps ||
         !(session->stream_format() & requestedCodec)) {
-        text += fmt::format(" (requested {}p{} {})", requested.height,
-                            requested.fps, videoFormatName(requestedCodec));
+        text += brls::getStr("selene/stats/requested", requested.height,
+                             requested.fps, videoFormatName(requestedCodec));
     }
 
     // Selene: average over the last stats window; zero until the first one closes.
     const float decodeTime = session->session_stats()->video_decode_stats.current_decoding_time;
     if (decodeTime > 0.0f)
-        text += fmt::format(" | average decode {:.1f} ms", decodeTime);
+        text += brls::getStr("selene/stats/average_decode", decodeTime);
     return text;
 }
 
@@ -558,10 +559,10 @@ std::string StreamingView::buildFrameCounterText() {
         frameCounterSecond = counter.second;
     }
 
-    auto text = fmt::format("Frames per second: {} shown | {} skipped | {} lost",
-                            counter.presented, counter.skipped, frameCounterLost);
+    auto text = brls::getStr("selene/stats/frame_counter", counter.presented,
+                             counter.skipped, frameCounterLost);
     if (counter.latencyMs >= 0) {
-        text += fmt::format(" | arrival to draw {:.1f} ms", counter.latencyMs);
+        text += brls::getStr("selene/stats/arrival_to_draw", counter.latencyMs);
     }
     return text;
 }
@@ -592,55 +593,37 @@ void StreamingView::updateClocks() {
 std::string StreamingView::buildStatsText() {
     auto stats = session->session_stats();
 
-    auto statistics = fmt::format(
-                "Estimated host PC frame rate: {:.{}f} FPS\n"
-                    "Incoming frame rate from network: {:.{}f} FPS\n"
-                    "Decoding frame rate: {:.{}f} FPS\n"
-                    "Rendering frame rate: {:.{}f} FPS\n",
-                stats->video_decode_stats.current_host_fps, 2,
-                stats->video_decode_stats.current_received_fps, 2,
-                stats->video_decode_stats.current_decoded_fps, 2,
-                stats->video_render_stats.rendered_fps, 2);
+    // Selene: the texts live in resources/i18n so they follow the app language.
+    auto statistics = brls::getStr("selene/stats/frame_rates",
+                stats->video_decode_stats.current_host_fps,
+                stats->video_decode_stats.current_received_fps,
+                stats->video_decode_stats.current_decoded_fps,
+                stats->video_render_stats.rendered_fps) + "\n";
 
-    statistics += fmt::format("Frames dropped by your network connection: {}\n"
-                              "Average receive time: {:.{}f} | {:.{}f} ms\n"
-                              "Average decode time: {:.{}f} | {:.{}f} ms\n"
-                              "Average decoder delay: {:.{}f} | {:.{}f} ms\n"
-                              "Average rendering time: {:.{}f} ms\n",
+    statistics += brls::getStr("selene/stats/times",
                               stats->video_decode_stats.network_dropped_frames,
-                              stats->video_decode_stats.current_receive_time, 2,
-                              stats->video_decode_stats.session_receive_time, 2,
-                              stats->video_decode_stats.current_decoding_time, 2,
-                              stats->video_decode_stats.session_decoding_time, 2,
-                              stats->video_decode_stats.current_decoder_delay, 2,
-                              stats->video_decode_stats.session_decoder_delay, 2,
-                              stats->video_render_stats.rendering_time, 2);
+                              stats->video_decode_stats.current_receive_time,
+                              stats->video_decode_stats.session_receive_time,
+                              stats->video_decode_stats.current_decoding_time,
+                              stats->video_decode_stats.session_decoding_time,
+                              stats->video_decode_stats.current_decoder_delay,
+                              stats->video_decode_stats.session_decoder_delay,
+                              stats->video_render_stats.rendering_time) + "\n";
 
     if (stats->video_render_stats.gpu_timed_frames > 0) {
-        statistics += fmt::format("Average GPU render time: {:.{}f} ms\n",
-                                  stats->video_render_stats.gpu_rendering_time, 2);
+        statistics += brls::getStr("selene/stats/gpu_time",
+                                  stats->video_render_stats.gpu_rendering_time) + "\n";
     }
 
     if (stats->video_render_stats.post_processed_frames > 0) {
-        statistics += fmt::format(
-            "Average post-processing pass time: {:.{}f} ms (D:{:.{}f} | U:{:.{}f} | S:{:.{}f})\n",
-            /* "Post-processed frames: {} / {}\n", */
-            stats->video_render_stats.post_processing_time, 2,
-            stats->video_render_stats.dithering_time, 2,
-            stats->video_render_stats.upscaling_time, 2,
-            stats->video_render_stats.sharpening_time, 2
-            /*stats->video_render_stats.post_processed_frames, */
-            /*stats->video_render_stats.rendered_frames*/);
+        statistics += brls::getStr("selene/stats/post_processing",
+            stats->video_render_stats.post_processing_time,
+            stats->video_render_stats.dithering_time,
+            stats->video_render_stats.upscaling_time,
+            stats->video_render_stats.sharpening_time) + "\n";
     }
 
-    statistics += fmt::format("Frames queue underflows | skipped: {} | {}\n"
-                              "Queue empty | startup holds: {} | {}\n"
-                              "Queue overflow | paced skips: {} | {}\n"
-                              "Scheduled frame holds: {}\n"
-                              "Frames presented by local clock: {}\n"
-                              "Playout resyncs | estimated source: {} | {:.2f} FPS\n"
-                              "Max pushes between draws: {}\n"
-                              "Frames queue depth | target | capacity: {} | {} | {}",
+    statistics += brls::getStr("selene/stats/queue",
                               AVFrameHolder::instance().getFakeFrameStat(),
                               AVFrameHolder::instance().getFrameDropStat(),
                               AVFrameHolder::instance().getFrameQueueEmptyStat(),

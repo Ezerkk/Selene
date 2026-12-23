@@ -281,6 +281,18 @@
             "layout_hint": "Com o layout ABNT2, o Windows do PC precisa usar o teclado Português (Brasil ABNT2).",
             "rumble": "Vibrar ao digitar"
         },
+        "stats": {
+            "requested": " (pedido: {}p{} {})",
+            "average_decode": " | decodificação média: {:.1f} ms",
+            "frame_counter": "Quadros por segundo: {} mostrados | {} pulados | {} perdidos",
+            "arrival_to_draw": " | da chegada ao desenho: {:.1f} ms",
+            "frame_rates": "FPS estimado do PC: {:.2f}\nFPS recebido da rede: {:.2f}\nFPS decodificado: {:.2f}\nFPS desenhado: {:.2f}",
+            "times": "Quadros perdidos na rede: {}\nTempo médio de recepção (agora | sessão): {:.2f} | {:.2f} ms\nTempo médio de decodificação (agora | sessão): {:.2f} | {:.2f} ms\nAtraso médio do decodificador (agora | sessão): {:.2f} | {:.2f} ms\nTempo médio de desenho: {:.2f} ms",
+            "gpu_time": "Tempo médio de desenho na GPU: {:.2f} ms",
+            "post_processing": "Tempo médio dos filtros: {:.2f} ms (dithering: {:.2f} | ampliação: {:.2f} | nitidez: {:.2f})",
+            "queue": "Fila sem quadro novo | quadros pulados: {} | {}\nFila vazia | esperas no início: {} | {}\nDescartes por fila cheia | pulos de ritmo: {} | {}\nEsperas programadas: {}\nQuadros mostrados pelo relógio do Switch: {}\nRessincronizações | FPS estimado da fonte: {} | {:.2f}\nMáximo de quadros recebidos entre desenhos: {}\nFila: quadros | alvo | capacidade: {} | {} | {}",
+            "bad_connection": "Conexão ruim..."
+        },
         "network": {
             "latency": "Latência",
             "latency_stable": "Estável",

@@ -281,6 +281,18 @@
             "layout_hint": "With the ABNT2 layout, set the Windows PC keyboard to Portuguese (Brazil ABNT2).",
             "rumble": "Vibrate when typing"
         },
+        "stats": {
+            "requested": " (requested {}p{} {})",
+            "average_decode": " | average decode {:.1f} ms",
+            "frame_counter": "Frames per second: {} shown | {} skipped | {} lost",
+            "arrival_to_draw": " | arrival to draw {:.1f} ms",
+            "frame_rates": "Estimated host PC frame rate: {:.2f} FPS\nIncoming frame rate from network: {:.2f} FPS\nDecoding frame rate: {:.2f} FPS\nRendering frame rate: {:.2f} FPS",
+            "times": "Frames dropped by your network connection: {}\nAverage receive time: {:.2f} | {:.2f} ms\nAverage decode time: {:.2f} | {:.2f} ms\nAverage decoder delay: {:.2f} | {:.2f} ms\nAverage rendering time: {:.2f} ms",
+            "gpu_time": "Average GPU render time: {:.2f} ms",
+            "post_processing": "Average post-processing pass time: {:.2f} ms (D:{:.2f} | U:{:.2f} | S:{:.2f})",
+            "queue": "Frames queue underflows | skipped: {} | {}\nQueue empty | startup holds: {} | {}\nQueue overflow | paced skips: {} | {}\nScheduled frame holds: {}\nFrames presented by local clock: {}\nPlayout resyncs | estimated source: {} | {:.2f} FPS\nMax pushes between draws: {}\nFrames queue depth | target | capacity: {} | {} | {}",
+            "bad_connection": "Bad connection..."
+        },
         "network": {
             "latency": "Latency",
             "latency_stable": "Stable",
