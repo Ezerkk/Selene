@@ -837,12 +837,17 @@ int FFmpegVideoDecoder::submit_decode_unit(PDECODE_UNIT decode_unit) {
                 m_video_decode_stats_cache.current_decoder_delay = (float) m_video_decode_stats_cache.current_decoder_delay_time /
                                                                    (float) m_video_decode_stats_cache.current_decoded_frames;
 
-                m_video_decode_stats_cache.session_receive_time = (float) m_video_decode_stats_cache.total_reassembly_time /
-                                                                  (float) m_video_decode_stats_cache.total_received_frames;
-                m_video_decode_stats_cache.session_decoding_time = (float) m_video_decode_stats_cache.total_decode_time / 1000.0f /
-                                                                   (float) m_video_decode_stats_cache.total_decoded_frames;
-                m_video_decode_stats_cache.session_decoder_delay = (float) m_video_decode_stats_cache.total_decoder_delay_time /
-                                                                   (float) m_video_decode_stats_cache.total_decoded_frames;
+                // Selene: the totals above stop before this window, so add it.
+                auto& stats = m_video_decode_stats_cache;
+                stats.session_receive_time = selene::streaming::sessionAverage(
+                    stats.total_reassembly_time, stats.total_received_frames,
+                    stats.current_reassembly_time, stats.current_received_frames);
+                stats.session_decoding_time = selene::streaming::sessionAverage(
+                    stats.total_decode_time, stats.total_decoded_frames,
+                    stats.current_decode_time, stats.current_decoded_frames) / 1000.0f;
+                stats.session_decoder_delay = selene::streaming::sessionAverage(
+                    stats.total_decoder_delay_time, stats.total_decoded_frames,
+                    stats.current_decoder_delay_time, stats.current_decoded_frames);
 
             }
 

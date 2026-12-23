@@ -33,5 +33,15 @@ int main() {
 
     gap.reset();
     expect(!gap.close(9000).has_value(), "a new stream opens a new window");
+
+    // The session average counts the window that just closed.
+    near(selene::streaming::sessionAverage(0, 0, 135, 30), 4.5, 0.001,
+         "the first window already gives an average, not 0/0");
+    near(selene::streaming::sessionAverage(120, 30, 240, 30), 6.0, 0.001,
+         "the newest window is not left out");
+    near(selene::streaming::sessionAverage(300, 100, 6, 1), 306.0 / 101.0, 0.001,
+         "every frame weighs the same, however long its window was");
+    near(selene::streaming::sessionAverage(0, 0, 0, 0), 0.0, 0.001,
+         "no frames yet reads zero");
     return selene_test::finish();
 }

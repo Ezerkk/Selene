@@ -31,4 +31,15 @@ class StatsWindow {
     std::optional<uint64_t> m_start;
 };
 
+// Average per frame since the stream started, counting the window that just
+// closed. Without it the first reading is 0/0 ("nan") and the rest run late.
+inline float sessionAverage(uint64_t earlierTotal, uint32_t earlierFrames,
+                            uint64_t windowTotal, uint32_t windowFrames) {
+    const uint64_t frames = static_cast<uint64_t>(earlierFrames) + windowFrames;
+    if (frames == 0)
+        return 0.0f;
+    return static_cast<float>(static_cast<double>(earlierTotal + windowTotal) /
+                              static_cast<double>(frames));
+}
+
 } // namespace selene::streaming
