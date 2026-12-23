@@ -27,7 +27,7 @@
     },
     "add_host": {
         "connect": "Conectar",
-        "host_ip": "Host IP",
+        "host_ip": "IP do host",
         "manual": "Manual",
         "pair_expires": "O PIN expira em {}",
         "pair_in_progress": "Outro dispositivo já está emparelhando com este host",
@@ -64,7 +64,7 @@
         "no_ip": "Não foi possível obter o endereço IP"
     },
     "error": {
-        "applet_not_supported": "Applet Mode is unsupported\n\nPlease, launch this app using Title Redirection (By default it's hold  and start any game)",
+        "applet_not_supported": "O modo applet não é suportado\n\nAbra este app no lugar de um jogo (por padrão, segure  e inicie qualquer jogo)",
         "dialog_header": "Erro",
         "host_not_found": "Host PC não encontrado...",
         "ip_not_obtained": "Não foi possível obter o endereço IP...",
@@ -84,7 +84,7 @@
         "off": "Desligado",
         "ok": "OK",
         "on": "Ligado",
-        "submit": "Done"
+        "submit": "Concluir"
     },
     "host": {
         "cert_changed": "O certificado do host mudou\nRemova este host e pareie-o novamente",
@@ -111,30 +111,30 @@
     },
     "mouse_input": {
         "delete": "Del",
-        "hide": "Hide hints",
+        "hide": "Ocultar dicas",
         "keyboard": "Teclado",
         "mouse": "Mouse",
         "scroll": "Rolagem",
-        "space": "Space",
+        "space": "Espaço",
         "title": "Modo mouse"
     },
     "settings": {
-        "audio_backend": "Audio driver",
+        "audio_backend": "Driver de áudio",
         "av1": "AV1 (Experimental)",
         "buttons": {
             "chat": "Bate-papo (C)",
             "home": "Home",
-            "screenshot": "Screenshot"
+            "screenshot": "Captura de tela"
         },
         "deadzone": {
-            "input_hint": "Dead zone value in percent",
-            "stick_left": "Left stick",
-            "stick_right": "Right stick",
-            "title": "Dead zones"
+            "input_hint": "Zona morta em porcentagem",
+            "stick_left": "Analógico esquerdo",
+            "stick_right": "Analógico direito",
+            "title": "Zonas mortas"
         },
         "debug": "Debug",
         "debugging_view": "Mostrar janela de debug",
-        "decoder_threads": "Decor Threads",
+        "decoder_threads": "Threads do decodificador",
         "disconnect": "Desconectar da transmissão",
         "disconnect_setup_message": "Pressione as teclas que você gostaria de usar para desconectar da transmissão:\n\n",
         "disconnect_time": "Segure para desconectar em segundos",
@@ -173,7 +173,7 @@
         "power_battery_saver": "Economia de bateria",
         "power_performance": "Desempenho",
         "quality": "Qualidade",
-        "request_hdr": "Request HDR Video",
+        "request_hdr": "Solicitar vídeo HDR",
         "resolution": "Resolução",
         "resolution_native": "Nativa",
         "resolution_scale": "Escala",
@@ -184,17 +184,17 @@
         "stream_stats_detailed": "Detalhadas",
         "upscaling": "Melhorar resoluções baixas",
         "rcas_sharpening": "Nitidez RCAS",
-        "rumble_force": "Rumble force",
-        "single_joycon": "Single Joycon",
+        "rumble_force": "Força da vibração",
+        "single_joycon": "Um só Joy-Con",
         "stream_settings": "Configurações de stream",
         "swap_mouse_keys": "Mudar mouse  e   botões",
         "swap_mouse_scroll": "Mudar direção do scroll vertical do mouse",
-        "swap_stick_to_dpad": "Use Stick as D-Pad",
+        "swap_stick_to_dpad": "Usar analógico como direcional",
         "swap_ui": "Mudar / e / para UI",
-        "system_button_duplication_error": "Another action already use this system button.",
-        "touchscreen_mouse_mode": "Touchscreen mode",
-        "use_hw_decoding": "Enable hardware acceleration",
-        "use_system_button": "Use system button",
+        "system_button_duplication_error": "Outra ação já usa este botão do sistema.",
+        "touchscreen_mouse_mode": "Modo touchscreen",
+        "use_hw_decoding": "Ativar aceleração por hardware",
+        "use_system_button": "Usar botão do sistema",
         "usops": "Usar configurações de jogo otimizadas",
         "video_bitrate": "Bitrate do vídeo",
         "video_codec": "Codec de vídeo",
