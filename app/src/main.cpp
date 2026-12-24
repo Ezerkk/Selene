@@ -41,6 +41,7 @@ unsigned int sceLibcHeapSize             = 24 * 1024 * 1024;
 #include "GameStreamClient.hpp"
 #include "MoonlightSession.hpp"
 #include "http.h"
+#include "utils/OwnShortcut.hpp"
 #include "SwitchMoonlightSessionDecoderAndRenderProvider.hpp"
 
 
@@ -93,6 +94,34 @@ void preferSwitchCore(int ordinal) {
         svcSetThreadCoreMask(CUR_THREAD_HANDLE, targetCore, static_cast<u32>(affinityMask));
     }
 }
+
+#ifdef SELENE_BUILD
+// Path of the .nro the running program opens, when it is a shortcut.
+std::string shortcutTarget() {
+    std::string path;
+    if (R_FAILED(romfsMountFromCurrentProcess("shortcut")))
+        return path;
+    if (FILE* file = fopen("shortcut:/nextNroPath", "rb")) {
+        char buffer[FS_MAX_PATH];
+        path.assign(buffer, fread(buffer, 1, sizeof(buffer), file));
+        fclose(file);
+    }
+    romfsUnmount("shortcut");
+    return path;
+}
+
+// Opened by its own shortcut, Selene has nothing to go back to. Returning to the
+// shortcut's loader makes it open a new session with the system just to quit,
+// and when that is refused (2001-0132) the console shows a crash. Quit from here
+// instead, with the session the app already has.
+void exitWithoutLoaderIfOwnShortcut(const std::string& launchPath) {
+    u64 programId = 0;
+    if (R_FAILED(svcGetInfo(&programId, InfoType_ProgramId, CUR_PROCESS_HANDLE, 0)) || programId >> 56 != 0x05)
+        return; // do not touch the files of a real game
+    if (selene::isOwnShortcut(programId, shortcutTarget(), launchPath))
+        brls::Application::getPlatform()->exitToHomeMode(true);
+}
+#endif
 
 } // namespace
 #endif
@@ -166,6 +195,9 @@ int main(int argc, char* argv[]) {
 #endif
     Settings::instance().set_working_dir(home);
     Settings::instance().set_launch_path(argc > 0 ? argv[0] : "");
+#ifdef SELENE_BUILD
+    exitWithoutLoaderIfOwnShortcut(Settings::instance().launch_path());
+#endif
     brls::Logger::info("Working dir, {}", home);
 
     // Have the application register an action on every activity that will quit

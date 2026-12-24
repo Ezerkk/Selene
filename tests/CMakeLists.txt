@@ -62,3 +62,6 @@ selene_add_test(stats_window_test
 
 selene_add_test(request_gate_test
     tests/request_gate_test.cpp)
+
+selene_add_test(own_shortcut_test
+    tests/own_shortcut_test.cpp)
